@@ -50,6 +50,36 @@ export type Database = {
         }
         Relationships: []
       }
+      events: {
+        Row: {
+          created_at: string
+          event_date: string
+          id: string
+          is_active: boolean
+          name_en: string
+          name_fr: string
+          registration_deadline: string
+        }
+        Insert: {
+          created_at?: string
+          event_date: string
+          id?: string
+          is_active?: boolean
+          name_en: string
+          name_fr: string
+          registration_deadline: string
+        }
+        Update: {
+          created_at?: string
+          event_date?: string
+          id?: string
+          is_active?: boolean
+          name_en?: string
+          name_fr?: string
+          registration_deadline?: string
+        }
+        Relationships: []
+      }
       products: {
         Row: {
           category: string
@@ -100,6 +130,7 @@ export type Database = {
           created_at: string
           description_en: string | null
           description_fr: string | null
+          event_id: string
           id: string
           is_active: boolean
           max_participants: number | null
@@ -111,6 +142,7 @@ export type Database = {
           created_at?: string
           description_en?: string | null
           description_fr?: string | null
+          event_id: string
           id?: string
           is_active?: boolean
           max_participants?: number | null
@@ -122,6 +154,7 @@ export type Database = {
           created_at?: string
           description_en?: string | null
           description_fr?: string | null
+          event_id?: string
           id?: string
           is_active?: boolean
           max_participants?: number | null
@@ -129,50 +162,61 @@ export type Database = {
           name_fr?: string
           registration_fee?: number | null
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "race_categories_event_id_fkey"
+            columns: ["event_id"]
+            isOneToOne: false
+            referencedRelation: "events"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       registration_participants: {
         Row: {
           address: string | null
-          age: number
           country: string
           created_at: string
+          date_of_birth: string
           email: string
           first_name: string
           id: string
           is_primary: boolean
           last_name: string
           phone: string | null
+          postal_code: string | null
           race_category_id: string
           registration_id: string
           town: string | null
         }
         Insert: {
           address?: string | null
-          age: number
           country?: string
           created_at?: string
+          date_of_birth: string
           email: string
           first_name: string
           id?: string
           is_primary?: boolean
           last_name: string
           phone?: string | null
+          postal_code?: string | null
           race_category_id: string
           registration_id: string
           town?: string | null
         }
         Update: {
           address?: string | null
-          age?: number
           country?: string
           created_at?: string
+          date_of_birth?: string
           email?: string
           first_name?: string
           id?: string
           is_primary?: boolean
           last_name?: string
           phone?: string | null
+          postal_code?: string | null
           race_category_id?: string
           registration_id?: string
           town?: string | null
@@ -199,6 +243,7 @@ export type Database = {
           contact_email: string
           contact_phone: string | null
           created_at: string
+          event_id: string
           id: string
           status: string
           total_participants: number
@@ -208,6 +253,7 @@ export type Database = {
           contact_email: string
           contact_phone?: string | null
           created_at?: string
+          event_id: string
           id?: string
           status?: string
           total_participants?: number
@@ -217,12 +263,21 @@ export type Database = {
           contact_email?: string
           contact_phone?: string | null
           created_at?: string
+          event_id?: string
           id?: string
           status?: string
           total_participants?: number
           updated_at?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "registrations_event_id_fkey"
+            columns: ["event_id"]
+            isOneToOne: false
+            referencedRelation: "events"
+            referencedColumns: ["id"]
+          },
+        ]
       }
     }
     Views: {

@@ -7,8 +7,8 @@ import {
   ImageIcon,
   ShoppingBag,
   Menu,
-  Timer,
   LogOut,
+  CalendarDays,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Sheet, SheetContent } from "@/components/ui/sheet";
@@ -25,6 +25,7 @@ interface NavItemProps {
 }
 
 const registrationNavItems: NavItemProps[] = [
+  { to: "/admin/events", icon: CalendarDays, label: "Events" },
   { to: "/admin/registrations", icon: Users, label: "Registrations" },
   { to: "/admin/categories", icon: Trophy, label: "Race Categories" },
 ];
@@ -62,12 +63,14 @@ function SidebarContent({ onNavClick }: { onNavClick?: () => void }) {
     <div className="flex flex-col h-full bg-[hsl(var(--sidebar-background))]">
       {/* Brand header */}
       <div className="flex items-center gap-3 px-5 py-5 border-b border-[hsl(var(--sidebar-border))]">
-        <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-[hsl(var(--sidebar-primary))] shadow-sm">
-          <Timer className="h-4 w-4 text-white" />
-        </div>
+        <img
+          src="/mykm_logo.webp"
+          alt="My KM logo"
+          className="h-10 w-10 rounded-lg object-cover shadow-sm"
+        />
         <div>
-          <p className="text-sm font-bold text-white leading-none">MY KM Admin</p>
-          <p className="text-xs text-[hsl(var(--sidebar-foreground))] mt-0.5 opacity-70">Management Panel</p>
+          <p className="text-sm font-bold text-white leading-none">My KM</p>
+          <p className="text-xs text-[hsl(var(--sidebar-foreground))] mt-0.5 opacity-70">Admin Panel</p>
         </div>
       </div>
 
@@ -104,7 +107,7 @@ function SidebarContent({ onNavClick }: { onNavClick?: () => void }) {
       {/* Footer */}
       <div className="px-4 py-4 border-t border-[hsl(var(--sidebar-border))]">
         <p className="text-[11px] text-[hsl(var(--sidebar-foreground))] opacity-40 text-center">
-          © {new Date().getFullYear()} MY KM
+          © {new Date().getFullYear()} My KM
         </p>
       </div>
     </div>

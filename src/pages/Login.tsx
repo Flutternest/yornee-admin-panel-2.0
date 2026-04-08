@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Timer, Loader2 } from "lucide-react";
+import { Loader2 } from "lucide-react";
 import { toast } from "sonner";
 
 export default function Login() {
@@ -36,11 +36,13 @@ export default function Login() {
       <div className="w-full max-w-sm">
         {/* Brand mark */}
         <div className="flex items-center justify-center gap-3 mb-8">
-          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary shadow-sm">
-            <Timer className="h-5 w-5 text-white" />
-          </div>
+          <img
+            src="/mykm_logo.webp"
+            alt="My KM logo"
+            className="h-11 w-11 rounded-xl object-cover shadow-sm"
+          />
           <div>
-            <p className="text-base font-bold text-foreground leading-none">Marathon Hub</p>
+            <p className="text-base font-bold text-foreground leading-none">My KM</p>
             <p className="text-xs text-muted-foreground mt-0.5">Admin Panel</p>
           </div>
         </div>

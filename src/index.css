@@ -17,7 +17,7 @@
     --popover: 0 0% 100%;
     --popover-foreground: 220 20% 12%;
 
-    --primary: 340 82% 52%;
+    --primary: 319 90% 44%;
     --primary-foreground: 0 0% 100%;
 
     --secondary: 210 100% 56%;
@@ -26,33 +26,33 @@
     --muted: 220 14% 93%;
     --muted-foreground: 220 10% 46%;
 
-    --accent: 340 82% 96%;
-    --accent-foreground: 340 82% 40%;
+    --accent: 319 100% 96%;
+    --accent-foreground: 319 100% 38%;
 
     --destructive: 0 84% 60%;
     --destructive-foreground: 0 0% 100%;
 
     --border: 220 13% 88%;
     --input: 220 13% 88%;
-    --ring: 340 82% 52%;
+    --ring: 319 90% 44%;
 
     --radius: 0.75rem;
 
     /* Sidebar — always dark navy */
     --sidebar-background: 222 28% 14%;
     --sidebar-foreground: 220 15% 72%;
-    --sidebar-primary: 340 82% 52%;
+    --sidebar-primary: 319 90% 44%;
     --sidebar-primary-foreground: 0 0% 100%;
     --sidebar-accent: 222 25% 20%;
     --sidebar-accent-foreground: 0 0% 96%;
     --sidebar-border: 222 20% 22%;
-    --sidebar-ring: 340 82% 52%;
+    --sidebar-ring: 319 90% 44%;
 
     /* Custom shadow tokens */
     --shadow-sm: 0 1px 2px 0 hsl(220 20% 10% / 0.05);
     --shadow-md: 0 4px 6px -1px hsl(220 20% 10% / 0.07), 0 2px 4px -2px hsl(220 20% 10% / 0.05);
     --shadow-lg: 0 10px 15px -3px hsl(220 20% 10% / 0.08), 0 4px 6px -4px hsl(220 20% 10% / 0.05);
-    --shadow-glow-primary: 0 0 24px hsl(340 82% 52% / 0.18);
+    --shadow-glow-primary: 0 0 24px hsl(319 90% 44% / 0.18);
   }
 
   .dark {
@@ -65,7 +65,7 @@
     --popover: 222.2 84% 4.9%;
     --popover-foreground: 210 40% 98%;
 
-    --primary: 340 82% 60%;
+    --primary: 319 88% 50%;
     --primary-foreground: 0 0% 100%;
 
     --secondary: 217.2 32.6% 17.5%;
@@ -74,24 +74,24 @@
     --muted: 217.2 32.6% 17.5%;
     --muted-foreground: 215 20.2% 65.1%;
 
-    --accent: 340 60% 20%;
-    --accent-foreground: 340 82% 80%;
+    --accent: 319 70% 20%;
+    --accent-foreground: 319 100% 82%;
 
     --destructive: 0 62.8% 30.6%;
     --destructive-foreground: 210 40% 98%;
 
     --border: 217.2 32.6% 17.5%;
     --input: 217.2 32.6% 17.5%;
-    --ring: 340 82% 52%;
+    --ring: 319 88% 50%;
 
     --sidebar-background: 222 28% 10%;
     --sidebar-foreground: 220 15% 65%;
-    --sidebar-primary: 340 82% 52%;
+    --sidebar-primary: 319 88% 50%;
     --sidebar-primary-foreground: 0 0% 100%;
     --sidebar-accent: 222 25% 16%;
     --sidebar-accent-foreground: 0 0% 95%;
     --sidebar-border: 222 20% 18%;
-    --sidebar-ring: 340 82% 52%;
+    --sidebar-ring: 319 88% 50%;
   }
 }
 

@@ -1,3 +1,3 @@
-# Welcome to your Lovable project
+MY KM admin panel project  
 
-TODO: Document your project here
+Written in React. Data in Supabase. 

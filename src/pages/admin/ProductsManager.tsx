@@ -11,14 +11,15 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Textarea } from "@/components/ui/textarea";
 import { toast } from "sonner";
 import { Plus, Pencil, Trash2 } from "lucide-react";
+import ImageUpload from "@/components/ImageUpload";
 
 interface ProductForm {
   title_fr: string; title_en: string; description_fr: string; description_en: string;
-  category: string; image_url: string; external_link: string; price: string;
+  category: string; image_url: string; external_link: string;
   sort_order: number; is_active: boolean;
 }
 
-const emptyForm: ProductForm = { title_fr: "", title_en: "", description_fr: "", description_en: "", category: "tshirt", image_url: "", external_link: "", price: "", sort_order: 0, is_active: true };
+const emptyForm: ProductForm = { title_fr: "", title_en: "", description_fr: "", description_en: "", category: "tshirt", image_url: "", external_link: "", sort_order: 0, is_active: true };
 
 const ProductsManager = () => {
   const queryClient = useQueryClient();
@@ -40,7 +41,7 @@ const ProductsManager = () => {
 
   const saveMutation = useMutation({
     mutationFn: async (data: any) => {
-      const payload = { ...data, price: data.price ? parseFloat(data.price) : null };
+      const payload = { ...data, price: null };
       delete payload.id;
       if (editingId) {
         const { error } = await supabase.from("products").update(payload).eq("id", editingId);
@@ -74,7 +75,7 @@ const ProductsManager = () => {
 
   const openEdit = (p: any) => {
     setEditingId(p.id);
-    setForm({ title_fr: p.title_fr, title_en: p.title_en, description_fr: p.description_fr || "", description_en: p.description_en || "", category: p.category, image_url: p.image_url || "", external_link: p.external_link || "", price: p.price?.toString() || "", sort_order: p.sort_order, is_active: p.is_active });
+    setForm({ title_fr: p.title_fr, title_en: p.title_en, description_fr: p.description_fr || "", description_en: p.description_en || "", category: p.category, image_url: p.image_url || "", external_link: p.external_link || "", sort_order: p.sort_order, is_active: p.is_active });
     setDialogOpen(true);
   };
 
@@ -110,12 +111,8 @@ const ProductsManager = () => {
                     <SelectContent><SelectItem value="tshirt">T-Shirt</SelectItem><SelectItem value="cap">Cap</SelectItem></SelectContent>
                   </Select>
                 </div>
-                <div><Label>Image URL</Label><Input value={form.image_url} onChange={(e) => setForm({ ...form, image_url: e.target.value })} /></div>
+                <div><Label>Image</Label><ImageUpload value={form.image_url} onChange={(url) => setForm({ ...form, image_url: url })} folder="products" /></div>
                 <div><Label>External Link</Label><Input value={form.external_link} onChange={(e) => setForm({ ...form, external_link: e.target.value })} /></div>
-                <div className="grid grid-cols-2 gap-4">
-                  <div><Label>Price</Label><Input type="number" step="0.01" value={form.price} onChange={(e) => setForm({ ...form, price: e.target.value })} /></div>
-                  <div><Label>Sort Order</Label><Input type="number" value={form.sort_order} onChange={(e) => setForm({ ...form, sort_order: parseInt(e.target.value) || 0 })} /></div>
-                </div>
                 <div className="flex items-center gap-2"><Switch checked={form.is_active} onCheckedChange={(v) => setForm({ ...form, is_active: v })} /><Label>Active</Label></div>
                 <Button className="w-full" onClick={() => saveMutation.mutate(form)} disabled={saveMutation.isPending}>
                   {saveMutation.isPending ? "Saving..." : "Save"}
@@ -136,7 +133,6 @@ const ProductsManager = () => {
                 <p className="text-sm text-muted-foreground">{p.title_fr}</p>
                 <div className="flex items-center gap-2 mt-1">
                   <span className="text-xs bg-accent text-accent-foreground px-2 py-0.5 rounded-full">{p.category}</span>
-                  {p.price && <span className="text-sm font-semibold text-primary">CHF {p.price}</span>}
                 </div>
                 <div className="flex gap-2 mt-3">
                   <Button variant="outline" size="sm" onClick={() => openEdit(p)}><Pencil className="h-3 w-3 mr-1" />Edit</Button>

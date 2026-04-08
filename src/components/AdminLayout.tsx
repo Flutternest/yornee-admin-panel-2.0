@@ -1,50 +1,194 @@
-import { NavLink, Outlet } from "react-router-dom";
-import { Images, ShoppingBag, Trophy, Users, LayoutDashboard, ImageIcon } from "lucide-react";
+import { Outlet, NavLink, useLocation } from "react-router-dom";
+import {
+  LayoutDashboard,
+  Users,
+  Trophy,
+  Images,
+  ImageIcon,
+  ShoppingBag,
+  Menu,
+  Timer,
+  LogOut,
+} from "lucide-react";
+import { cn } from "@/lib/utils";
+import { Sheet, SheetContent } from "@/components/ui/sheet";
+import { Button } from "@/components/ui/button";
+import { useAuth } from "@/contexts/AuthContext";
+import { useState } from "react";
 
-const navItems = [
+interface NavItemProps {
+  to: string;
+  icon: React.ElementType;
+  label: string;
+  end?: boolean;
+  onClick?: () => void;
+}
+
+const registrationNavItems: NavItemProps[] = [
+  { to: "/admin/registrations", icon: Users, label: "Registrations" },
+  { to: "/admin/categories", icon: Trophy, label: "Race Categories" },
+];
+
+const contentNavItems: NavItemProps[] = [
   { to: "/admin", icon: LayoutDashboard, label: "Dashboard", end: true },
   { to: "/admin/home-carousel", icon: Images, label: "Home Carousel" },
   { to: "/admin/about-carousel", icon: ImageIcon, label: "About Carousel" },
   { to: "/admin/products", icon: ShoppingBag, label: "Products" },
-  { to: "/admin/categories", icon: Trophy, label: "Race Categories" },
-  { to: "/admin/registrations", icon: Users, label: "Registrations" },
 ];
 
-const AdminLayout = () => {
+function SidebarNavItem({ to, icon: Icon, label, end, onClick }: NavItemProps) {
   return (
-    <div className="flex min-h-screen">
-      {/* Sidebar */}
-      <aside className="w-64 bg-sidebar text-sidebar-foreground flex flex-col shrink-0">
-        <div className="p-6 border-b border-sidebar-border">
-          <h1 className="text-xl font-bold text-sidebar-primary-foreground">🏃 Marathon Admin</h1>
+    <NavLink
+      to={to}
+      end={end}
+      onClick={onClick}
+      className={({ isActive }) =>
+        cn(
+          "flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium transition-all duration-150",
+          isActive
+            ? "bg-sidebar-primary text-sidebar-primary-foreground shadow-sm"
+            : "text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
+        )
+      }
+    >
+      <Icon className="h-4 w-4 shrink-0" />
+      <span>{label}</span>
+    </NavLink>
+  );
+}
+
+function SidebarContent({ onNavClick }: { onNavClick?: () => void }) {
+  return (
+    <div className="flex flex-col h-full bg-[hsl(var(--sidebar-background))]">
+      {/* Brand header */}
+      <div className="flex items-center gap-3 px-5 py-5 border-b border-[hsl(var(--sidebar-border))]">
+        <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-[hsl(var(--sidebar-primary))] shadow-sm">
+          <Timer className="h-4 w-4 text-white" />
         </div>
-        <nav className="flex-1 p-4 space-y-1">
-          {navItems.map((item) => (
-            <NavLink
-              key={item.to}
-              to={item.to}
-              end={item.end}
-              className={({ isActive }) =>
-                `flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors ${
-                  isActive
-                    ? "bg-sidebar-primary text-sidebar-primary-foreground"
-                    : "text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
-                }`
-              }
-            >
-              <item.icon className="h-4 w-4" />
-              {item.label}
-            </NavLink>
-          ))}
-        </nav>
+        <div>
+          <p className="text-sm font-bold text-white leading-none">MY KM Admin</p>
+          <p className="text-xs text-[hsl(var(--sidebar-foreground))] mt-0.5 opacity-70">Management Panel</p>
+        </div>
+      </div>
+
+      {/* Nav */}
+      <nav className="flex-1 px-3 py-4 space-y-5 overflow-y-auto">
+        {/* Registrations group — higher priority */}
+        <div>
+          <p className="px-3 mb-1.5 text-[10px] font-semibold uppercase tracking-widest text-[hsl(var(--sidebar-foreground))] opacity-50 select-none">
+            Registrations
+          </p>
+          <div className="space-y-0.5">
+            {registrationNavItems.map((item) => (
+              <SidebarNavItem key={item.to} {...item} onClick={onNavClick} />
+            ))}
+          </div>
+        </div>
+
+        {/* Divider */}
+        <div className="border-t border-[hsl(var(--sidebar-border))] opacity-60" />
+
+        {/* Web Content group */}
+        <div>
+          <p className="px-3 mb-1.5 text-[10px] font-semibold uppercase tracking-widest text-[hsl(var(--sidebar-foreground))] opacity-50 select-none">
+            Web Content
+          </p>
+          <div className="space-y-0.5">
+            {contentNavItems.map((item) => (
+              <SidebarNavItem key={item.to} {...item} onClick={onNavClick} />
+            ))}
+          </div>
+        </div>
+      </nav>
+
+      {/* Footer */}
+      <div className="px-4 py-4 border-t border-[hsl(var(--sidebar-border))]">
+        <p className="text-[11px] text-[hsl(var(--sidebar-foreground))] opacity-40 text-center">
+          © {new Date().getFullYear()} MY KM
+        </p>
+      </div>
+    </div>
+  );
+}
+
+function TopBar({ onMenuClick }: { onMenuClick: () => void }) {
+  const location = useLocation();
+  const { signOut, user } = useAuth();
+
+  const allItems = [...registrationNavItems, ...contentNavItems];
+  const current = allItems.find((item) =>
+    item.end
+      ? location.pathname === item.to
+      : location.pathname.startsWith(item.to)
+  );
+
+  return (
+    <header className="sticky top-0 z-20 flex items-center gap-3 h-14 px-4 md:px-6 bg-card border-b border-border shadow-sm">
+      {/* Mobile hamburger */}
+      <button
+        className="md:hidden flex items-center justify-center h-8 w-8 rounded-md text-muted-foreground hover:text-foreground hover:bg-muted transition-colors"
+        onClick={onMenuClick}
+        aria-label="Open navigation"
+      >
+        <Menu className="h-5 w-5" />
+      </button>
+
+      {/* Page title */}
+      <div className="flex items-center gap-2 min-w-0 flex-1">
+        {current && <current.icon className="h-4 w-4 text-primary shrink-0" />}
+        <h1 className="text-sm font-semibold text-foreground truncate">
+          {current?.label ?? "Admin"}
+        </h1>
+      </div>
+
+      {/* Signed-in user + sign out */}
+      <div className="flex items-center gap-2 shrink-0">
+        {user?.email && (
+          <span className="hidden sm:block text-xs text-muted-foreground truncate max-w-[160px]">
+            {user.email}
+          </span>
+        )}
+        <Button
+          variant="ghost"
+          size="sm"
+          className="h-8 gap-1.5 text-muted-foreground hover:text-foreground"
+          onClick={signOut}
+          title="Sign out"
+        >
+          <LogOut className="h-4 w-4" />
+          <span className="hidden sm:inline text-xs">Sign out</span>
+        </Button>
+      </div>
+    </header>
+  );
+}
+
+const AdminLayout = () => {
+  const [mobileOpen, setMobileOpen] = useState(false);
+
+  return (
+    <div className="flex min-h-screen bg-background">
+      {/* Desktop sidebar */}
+      <aside className="hidden md:flex md:flex-col md:w-60 shrink-0 sticky top-0 h-screen border-r border-[hsl(var(--sidebar-border))]">
+        <SidebarContent />
       </aside>
 
-      {/* Main Content */}
-      <main className="flex-1 bg-background overflow-auto">
-        <div className="p-8">
-          <Outlet />
-        </div>
-      </main>
+      {/* Mobile sidebar — Sheet */}
+      <Sheet open={mobileOpen} onOpenChange={setMobileOpen}>
+        <SheetContent side="left" className="p-0 w-60 border-r border-[hsl(var(--sidebar-border))]">
+          <SidebarContent onNavClick={() => setMobileOpen(false)} />
+        </SheetContent>
+      </Sheet>
+
+      {/* Main area */}
+      <div className="flex flex-col flex-1 min-w-0">
+        <TopBar onMenuClick={() => setMobileOpen(true)} />
+        <main className="flex-1 overflow-auto">
+          <div className="p-4 md:p-8">
+            <Outlet />
+          </div>
+        </main>
+      </div>
     </div>
   );
 };

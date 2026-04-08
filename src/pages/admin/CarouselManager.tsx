@@ -9,6 +9,7 @@ import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { toast } from "sonner";
 import { Plus, Pencil, Trash2 } from "lucide-react";
+import ImageUpload from "@/components/ImageUpload";
 
 interface CarouselManagerProps {
   pageScope: string;
@@ -102,11 +103,10 @@ const CarouselManager = ({ pageScope, title }: CarouselManagerProps) => {
               <DialogTitle>{editingId ? "Edit Photo" : "Add Photo"}</DialogTitle>
             </DialogHeader>
             <div className="space-y-4">
-              <div><Label>Image URL</Label><Input value={form.image_url} onChange={(e) => setForm({ ...form, image_url: e.target.value })} /></div>
+              <div><Label>Image</Label><ImageUpload value={form.image_url} onChange={(url) => setForm({ ...form, image_url: url })} folder="carousel" /></div>
               <div><Label>Caption (FR)</Label><Input value={form.caption_fr} onChange={(e) => setForm({ ...form, caption_fr: e.target.value })} /></div>
               <div><Label>Caption (EN)</Label><Input value={form.caption_en} onChange={(e) => setForm({ ...form, caption_en: e.target.value })} /></div>
               <div><Label>Credit</Label><Input value={form.credit} onChange={(e) => setForm({ ...form, credit: e.target.value })} /></div>
-              <div><Label>Sort Order</Label><Input type="number" value={form.sort_order} onChange={(e) => setForm({ ...form, sort_order: parseInt(e.target.value) || 0 })} /></div>
               <div className="flex items-center gap-2"><Switch checked={form.is_active} onCheckedChange={(v) => setForm({ ...form, is_active: v })} /><Label>Active</Label></div>
               <Button className="w-full" onClick={() => saveMutation.mutate({ ...form, id: editingId ?? undefined })} disabled={saveMutation.isPending}>
                 {saveMutation.isPending ? "Saving..." : "Save"}

@@ -299,9 +299,13 @@ export type Database = {
           contact_email: string
           contact_phone: string | null
           created_at: string
+          discount_amount: number | null
           event_id: string
           id: string
+          promo_code_id: string | null
+          promo_code_used: string | null
           status: string
+          total_amount: number | null
           total_participants: number
           updated_at: string
         }
@@ -309,9 +313,13 @@ export type Database = {
           contact_email: string
           contact_phone?: string | null
           created_at?: string
+          discount_amount?: number | null
           event_id: string
           id?: string
+          promo_code_id?: string | null
+          promo_code_used?: string | null
           status?: string
+          total_amount?: number | null
           total_participants?: number
           updated_at?: string
         }
@@ -319,15 +327,73 @@ export type Database = {
           contact_email?: string
           contact_phone?: string | null
           created_at?: string
+          discount_amount?: number | null
           event_id?: string
           id?: string
+          promo_code_id?: string | null
+          promo_code_used?: string | null
           status?: string
+          total_amount?: number | null
           total_participants?: number
           updated_at?: string
         }
         Relationships: [
           {
             foreignKeyName: "registrations_event_id_fkey"
+            columns: ["event_id"]
+            isOneToOne: false
+            referencedRelation: "events"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "registrations_promo_code_id_fkey"
+            columns: ["promo_code_id"]
+            isOneToOne: false
+            referencedRelation: "promo_codes"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      promo_codes: {
+        Row: {
+          applicable_category_ids: string[] | null
+          code: string
+          created_at: string
+          discount_type: string
+          discount_value: number
+          event_id: string
+          id: string
+          max_uses: number | null
+          status: string
+          uses_count: number
+        }
+        Insert: {
+          applicable_category_ids?: string[] | null
+          code: string
+          created_at?: string
+          discount_type?: string
+          discount_value: number
+          event_id: string
+          id?: string
+          max_uses?: number | null
+          status?: string
+          uses_count?: number
+        }
+        Update: {
+          applicable_category_ids?: string[] | null
+          code?: string
+          created_at?: string
+          discount_type?: string
+          discount_value?: number
+          event_id?: string
+          id?: string
+          max_uses?: number | null
+          status?: string
+          uses_count?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "promo_codes_event_id_fkey"
             columns: ["event_id"]
             isOneToOne: false
             referencedRelation: "events"

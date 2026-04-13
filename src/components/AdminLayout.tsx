@@ -9,6 +9,7 @@ import {
   Menu,
   LogOut,
   CalendarDays,
+  Tag,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Sheet, SheetContent } from "@/components/ui/sheet";
@@ -28,6 +29,7 @@ const registrationNavItems: NavItemProps[] = [
   { to: "/admin/events", icon: CalendarDays, label: "Events" },
   { to: "/admin/registrations", icon: Users, label: "Registrations" },
   { to: "/admin/categories", icon: Trophy, label: "Race Categories" },
+  { to: "/admin/promo-codes", icon: Tag, label: "Promo Codes" },
 ];
 
 const contentNavItems: NavItemProps[] = [

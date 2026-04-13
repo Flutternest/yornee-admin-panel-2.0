@@ -24,6 +24,7 @@ import {
   ChevronRight,
   ShoppingBag,
   Megaphone,
+  Tag,
 } from "lucide-react";
 import { format } from "date-fns";
 import { cn } from "@/lib/utils";
@@ -474,6 +475,8 @@ const RegistrationsManager = () => {
                   <TableHead className="font-semibold text-foreground">Contact Email</TableHead>
                   <TableHead className="font-semibold text-foreground">Phone</TableHead>
                   <TableHead className="font-semibold text-foreground w-28 text-center"># Participants</TableHead>
+                  <TableHead className="font-semibold text-foreground w-24">Total</TableHead>
+                  <TableHead className="font-semibold text-foreground w-28">Promo</TableHead>
                   <TableHead className="font-semibold text-foreground w-32">Status</TableHead>
                   <TableHead className="font-semibold text-foreground w-36">Registered</TableHead>
                   <TableHead className="w-12" />
@@ -507,6 +510,22 @@ const RegistrationsManager = () => {
                           <span className="inline-flex items-center justify-center h-6 w-6 rounded-full bg-primary/10 text-primary text-xs font-bold">
                             {reg.total_participants}
                           </span>
+                        </TableCell>
+                        <TableCell className="text-sm font-medium text-foreground">
+                          {(reg as any).total_amount != null
+                            ? Number((reg as any).total_amount) === 0
+                              ? <span className="text-muted-foreground italic text-xs">Free</span>
+                              : `${Number((reg as any).total_amount).toFixed(2)}`
+                            : <span className="text-muted-foreground">—</span>}
+                        </TableCell>
+                        <TableCell>
+                          {(reg as any).promo_code_used ? (
+                            <span className="font-mono text-xs font-semibold bg-muted px-2 py-0.5 rounded tracking-widest text-foreground">
+                              {(reg as any).promo_code_used}
+                            </span>
+                          ) : (
+                            <span className="text-muted-foreground text-xs">—</span>
+                          )}
                         </TableCell>
                         <TableCell>
                           <Badge
@@ -549,7 +568,7 @@ const RegistrationsManager = () => {
                           key={`${reg.id}-expanded`}
                           className="bg-accent/10 hover:bg-accent/10"
                         >
-                          <TableCell colSpan={7} className="p-0">
+                           <TableCell colSpan={9} className="p-0">
                             <div className="px-6 py-4 border-t border-border/60 space-y-5">
 
                               {/* Buyer info */}
@@ -577,6 +596,47 @@ const RegistrationsManager = () => {
                                         <span>Heard about us: <span className="text-foreground font-medium">{buyer.heard_about.replace(/_/g, " ")}</span></span>
                                       </div>
                                     </div>
+                                  </div>
+                                </div>
+                              )}
+
+                              {/* Financial summary */}
+                              {((reg as any).total_amount != null || (reg as any).promo_code_used) && (
+                                <div>
+                                  <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-3 flex items-center gap-1.5">
+                                    <Tag className="h-3 w-3" />
+                                    Payment Summary
+                                  </p>
+                                  <div className="bg-card rounded-lg border border-border/60 p-4 shadow-sm max-w-xs space-y-1.5 text-sm">
+                                    {(reg as any).promo_code_used && (
+                                      <div className="flex items-center justify-between gap-4">
+                                        <span className="text-muted-foreground flex items-center gap-1.5">
+                                          <Tag className="h-3 w-3 shrink-0" />
+                                          Promo Code
+                                        </span>
+                                        <span className="font-mono font-semibold text-foreground tracking-widest text-xs bg-muted px-2 py-0.5 rounded">
+                                          {(reg as any).promo_code_used}
+                                        </span>
+                                      </div>
+                                    )}
+                                    {(reg as any).discount_amount != null && (reg as any).discount_amount > 0 && (
+                                      <div className="flex items-center justify-between gap-4">
+                                        <span className="text-muted-foreground">Discount</span>
+                                        <span className="font-medium text-green-700">
+                                          −{Number((reg as any).discount_amount).toFixed(2)} CHF
+                                        </span>
+                                      </div>
+                                    )}
+                                    {(reg as any).total_amount != null && (
+                                      <div className="flex items-center justify-between gap-4 border-t border-border/60 pt-1.5 mt-1.5">
+                                        <span className="font-semibold text-foreground">Total Paid</span>
+                                        <span className="font-bold text-primary">
+                                          {Number((reg as any).total_amount) === 0
+                                            ? "Free"
+                                            : `${Number((reg as any).total_amount).toFixed(2)} CHF`}
+                                        </span>
+                                      </div>
+                                    )}
                                   </div>
                                 </div>
                               )}
@@ -735,6 +795,44 @@ const RegistrationsManager = () => {
                               <Megaphone className="h-3 w-3 shrink-0" />
                               {buyer.heard_about.replace(/_/g, " ")}
                             </p>
+                          </div>
+                        </div>
+                      )}
+
+                      {/* Financial summary — mobile */}
+                      {((reg as any).total_amount != null || (reg as any).promo_code_used) && (
+                        <div>
+                          <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-2 flex items-center gap-1.5">
+                            <Tag className="h-3 w-3" />
+                            Payment Summary
+                          </p>
+                          <div className="bg-muted/40 rounded-lg p-3 space-y-1.5 text-xs">
+                            {(reg as any).promo_code_used && (
+                              <div className="flex items-center justify-between gap-2">
+                                <span className="text-muted-foreground">Promo Code</span>
+                                <span className="font-mono font-semibold tracking-widest text-foreground">
+                                  {(reg as any).promo_code_used}
+                                </span>
+                              </div>
+                            )}
+                            {(reg as any).discount_amount > 0 && (
+                              <div className="flex items-center justify-between gap-2">
+                                <span className="text-muted-foreground">Discount</span>
+                                <span className="font-medium text-green-700">
+                                  −{Number((reg as any).discount_amount).toFixed(2)} CHF
+                                </span>
+                              </div>
+                            )}
+                            {(reg as any).total_amount != null && (
+                              <div className="flex items-center justify-between gap-2 border-t border-border/60 pt-1.5 mt-1">
+                                <span className="font-semibold text-foreground">Total Paid</span>
+                                <span className="font-bold text-primary">
+                                  {Number((reg as any).total_amount) === 0
+                                    ? "Free"
+                                    : `${Number((reg as any).total_amount).toFixed(2)} CHF`}
+                                </span>
+                              </div>
+                            )}
                           </div>
                         </div>
                       )}

@@ -22,6 +22,8 @@ import {
   CalendarDays,
   ChevronLeft,
   ChevronRight,
+  ShoppingBag,
+  Megaphone,
 } from "lucide-react";
 import { format } from "date-fns";
 import { cn } from "@/lib/utils";
@@ -125,6 +127,17 @@ const RegistrationsManager = () => {
     },
   });
 
+  const { data: allBuyerInfo } = useQuery({
+    queryKey: ["buyer_info"],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("buyer_info")
+        .select("*");
+      if (error) throw error;
+      return data;
+    },
+  });
+
   // Categories filtered by the selected event in the dialog
   const { data: dialogCategories } = useQuery({
     queryKey: ["race_categories", selectedEventId],
@@ -208,6 +221,9 @@ const RegistrationsManager = () => {
 
   const getParticipants = (regId: string) =>
     allParticipants?.filter((p) => p.registration_id === regId) ?? [];
+
+  const getBuyerInfo = (regId: string) =>
+    allBuyerInfo?.find((b) => b.registration_id === regId) ?? null;
 
   const toggleExpand = (id: string) =>
     setExpandedId((prev) => (prev === id ? null : id));
@@ -464,8 +480,9 @@ const RegistrationsManager = () => {
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {registrations?.map((reg) => {
+                 {registrations?.map((reg) => {
                   const parts = getParticipants(reg.id);
+                  const buyer = getBuyerInfo(reg.id);
                   const isExpanded = expandedId === reg.id;
                   return (
                     <>
@@ -526,78 +543,112 @@ const RegistrationsManager = () => {
                         </TableCell>
                       </TableRow>
 
-                      {/* Expanded participant panel */}
+                      {/* Expanded panel */}
                       {isExpanded && parts.length > 0 && (
                         <TableRow
                           key={`${reg.id}-expanded`}
                           className="bg-accent/10 hover:bg-accent/10"
                         >
                           <TableCell colSpan={7} className="p-0">
-                            <div className="px-6 py-4 border-t border-border/60">
-                              <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-3">
-                                Participants ({parts.length})
-                              </p>
-                              <div className="grid grid-cols-1 lg:grid-cols-2 gap-3">
-                                {parts.map((p: any) => (
-                                  <div
-                                    key={p.id}
-                                    className="bg-card rounded-lg border border-border/60 p-4 shadow-sm"
-                                  >
-                                    <div className="flex items-start justify-between gap-2 mb-3">
-                                      <div>
-                                        <p className="text-sm font-semibold text-foreground">
-                                          {p.first_name} {p.last_name}
-                                        </p>
-                                        <p className="text-xs text-muted-foreground mt-0.5">
-                                          {p.race_categories?.name_en ?? "No category"}
-                                        </p>
-                                      </div>
-                                      {p.is_primary && (
-                                        <Badge className="text-[10px] py-0 h-4 shrink-0 bg-primary/10 text-primary border-0 font-semibold">
-                                          Primary
-                                        </Badge>
-                                      )}
-                                    </div>
+                            <div className="px-6 py-4 border-t border-border/60 space-y-5">
+
+                              {/* Buyer info */}
+                              {buyer && (
+                                <div>
+                                  <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-3 flex items-center gap-1.5">
+                                    <ShoppingBag className="h-3 w-3" />
+                                    Buyer Information
+                                  </p>
+                                  <div className="bg-card rounded-lg border border-border/60 p-4 shadow-sm max-w-lg">
+                                    <p className="text-sm font-semibold text-foreground mb-2">
+                                      {buyer.first_name} {buyer.last_name}
+                                    </p>
                                     <div className="grid grid-cols-2 gap-x-4 gap-y-1.5 text-xs">
                                       <div className="flex items-center gap-1.5 text-muted-foreground">
                                         <Mail className="h-3 w-3 shrink-0" />
-                                        <span className="truncate">{p.email}</span>
+                                        <span className="truncate">{buyer.email}</span>
                                       </div>
-                                      {p.phone && (
-                                        <div className="flex items-center gap-1.5 text-muted-foreground">
-                                          <Phone className="h-3 w-3 shrink-0" />
-                                          <span>{p.phone}</span>
-                                        </div>
-                                      )}
                                       <div className="flex items-center gap-1.5 text-muted-foreground">
-                                        <CalendarDays className="h-3 w-3 shrink-0" />
-                                        <span>
-                                          DOB:{" "}
-                                          {p.date_of_birth
-                                            ? format(new Date(p.date_of_birth + "T00:00:00"), "dd MMM yyyy")
-                                            : "—"}
-                                        </span>
+                                        <Phone className="h-3 w-3 shrink-0" />
+                                        <span>{buyer.phone}</span>
                                       </div>
-                                      {(p.town || p.country) && (
-                                        <div className="flex items-center gap-1.5 text-muted-foreground">
-                                          <MapPin className="h-3 w-3 shrink-0" />
-                                          <span className="truncate">
-                                            {[p.postal_code, p.town, p.country]
-                                              .filter(Boolean)
-                                              .join(", ")}
-                                          </span>
-                                        </div>
-                                      )}
-                                      {p.address && (
-                                        <div className="col-span-2 flex items-center gap-1.5 text-muted-foreground">
-                                          <Flag className="h-3 w-3 shrink-0" />
-                                          <span className="truncate">{p.address}</span>
-                                        </div>
-                                      )}
+                                      <div className="col-span-2 flex items-center gap-1.5 text-muted-foreground">
+                                        <Megaphone className="h-3 w-3 shrink-0" />
+                                        <span>Heard about us: <span className="text-foreground font-medium">{buyer.heard_about.replace(/_/g, " ")}</span></span>
+                                      </div>
                                     </div>
                                   </div>
-                                ))}
+                                </div>
+                              )}
+
+                              {/* Participants */}
+                              <div>
+                                <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-3">
+                                  Participants ({parts.length})
+                                </p>
+                                <div className="grid grid-cols-1 lg:grid-cols-2 gap-3">
+                                  {parts.map((p: any) => (
+                                    <div
+                                      key={p.id}
+                                      className="bg-card rounded-lg border border-border/60 p-4 shadow-sm"
+                                    >
+                                      <div className="flex items-start justify-between gap-2 mb-3">
+                                        <div>
+                                          <p className="text-sm font-semibold text-foreground">
+                                            {p.first_name} {p.last_name}
+                                          </p>
+                                          <p className="text-xs text-muted-foreground mt-0.5">
+                                            {p.race_categories?.name_en ?? "No category"}
+                                          </p>
+                                        </div>
+                                        {p.is_primary && (
+                                          <Badge className="text-[10px] py-0 h-4 shrink-0 bg-primary/10 text-primary border-0 font-semibold">
+                                            Primary
+                                          </Badge>
+                                        )}
+                                      </div>
+                                      <div className="grid grid-cols-2 gap-x-4 gap-y-1.5 text-xs">
+                                        <div className="flex items-center gap-1.5 text-muted-foreground">
+                                          <Mail className="h-3 w-3 shrink-0" />
+                                          <span className="truncate">{p.email}</span>
+                                        </div>
+                                        {p.phone && (
+                                          <div className="flex items-center gap-1.5 text-muted-foreground">
+                                            <Phone className="h-3 w-3 shrink-0" />
+                                            <span>{p.phone}</span>
+                                          </div>
+                                        )}
+                                        <div className="flex items-center gap-1.5 text-muted-foreground">
+                                          <CalendarDays className="h-3 w-3 shrink-0" />
+                                          <span>
+                                            DOB:{" "}
+                                            {p.date_of_birth
+                                              ? format(new Date(p.date_of_birth + "T00:00:00"), "dd MMM yyyy")
+                                              : "—"}
+                                          </span>
+                                        </div>
+                                        {(p.town || p.country) && (
+                                          <div className="flex items-center gap-1.5 text-muted-foreground">
+                                            <MapPin className="h-3 w-3 shrink-0" />
+                                            <span className="truncate">
+                                              {[p.postal_code, p.town, p.country]
+                                                .filter(Boolean)
+                                                .join(", ")}
+                                            </span>
+                                          </div>
+                                        )}
+                                        {p.address && (
+                                          <div className="col-span-2 flex items-center gap-1.5 text-muted-foreground">
+                                            <Flag className="h-3 w-3 shrink-0" />
+                                            <span className="truncate">{p.address}</span>
+                                          </div>
+                                        )}
+                                      </div>
+                                    </div>
+                                  ))}
+                                </div>
                               </div>
+
                             </div>
                           </TableCell>
                         </TableRow>
@@ -613,6 +664,7 @@ const RegistrationsManager = () => {
           <div className="md:hidden divide-y divide-border">
             {registrations?.map((reg) => {
               const parts = getParticipants(reg.id);
+              const buyer = getBuyerInfo(reg.id);
               const isExpanded = expandedId === reg.id;
               return (
                 <div key={reg.id} className="p-4">
@@ -664,45 +716,70 @@ const RegistrationsManager = () => {
 
                   {/* Mobile expanded */}
                   {isExpanded && parts.length > 0 && (
-                    <div className="mt-4 space-y-3 pt-3 border-t border-border/60">
-                      <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                        Participants
-                      </p>
-                      {parts.map((p: any) => (
-                        <div key={p.id} className="bg-muted/40 rounded-lg p-3 space-y-1.5">
-                          <div className="flex items-center justify-between gap-2">
-                            <p className="text-sm font-semibold text-foreground">
-                              {p.first_name} {p.last_name}
-                            </p>
-                            {p.is_primary && (
-                              <Badge className="text-[10px] py-0 h-4 bg-primary/10 text-primary border-0">
-                                Primary
-                              </Badge>
-                            )}
-                          </div>
-                          <p className="text-xs text-muted-foreground">
-                            {p.race_categories?.name_en}
+                    <div className="mt-4 space-y-4 pt-3 border-t border-border/60">
+
+                      {/* Buyer info — mobile */}
+                      {buyer && (
+                        <div>
+                          <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-2 flex items-center gap-1.5">
+                            <ShoppingBag className="h-3 w-3" />
+                            Buyer Information
                           </p>
-                          <p className="text-xs text-muted-foreground">{p.email}</p>
-                          <div className="flex gap-3 text-xs text-muted-foreground flex-wrap">
-                            <span>
-                              DOB:{" "}
-                              {p.date_of_birth
-                                ? format(new Date(p.date_of_birth + "T00:00:00"), "dd MMM yyyy")
-                                : "—"}
-                            </span>
-                            {p.phone && <span>{p.phone}</span>}
-                            {(p.postal_code || p.town || p.country) && (
+                          <div className="bg-muted/40 rounded-lg p-3 space-y-1.5">
+                            <p className="text-sm font-semibold text-foreground">
+                              {buyer.first_name} {buyer.last_name}
+                            </p>
+                            <p className="text-xs text-muted-foreground">{buyer.email}</p>
+                            <p className="text-xs text-muted-foreground">{buyer.phone}</p>
+                            <p className="text-xs text-muted-foreground flex items-center gap-1">
+                              <Megaphone className="h-3 w-3 shrink-0" />
+                              {buyer.heard_about.replace(/_/g, " ")}
+                            </p>
+                          </div>
+                        </div>
+                      )}
+
+                      {/* Participants — mobile */}
+                      <div>
+                        <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-2">
+                          Participants
+                        </p>
+                        {parts.map((p: any) => (
+                          <div key={p.id} className="bg-muted/40 rounded-lg p-3 space-y-1.5 mb-2 last:mb-0">
+                            <div className="flex items-center justify-between gap-2">
+                              <p className="text-sm font-semibold text-foreground">
+                                {p.first_name} {p.last_name}
+                              </p>
+                              {p.is_primary && (
+                                <Badge className="text-[10px] py-0 h-4 bg-primary/10 text-primary border-0">
+                                  Primary
+                                </Badge>
+                              )}
+                            </div>
+                            <p className="text-xs text-muted-foreground">
+                              {p.race_categories?.name_en}
+                            </p>
+                            <p className="text-xs text-muted-foreground">{p.email}</p>
+                            <div className="flex gap-3 text-xs text-muted-foreground flex-wrap">
                               <span>
-                                {[p.postal_code, p.town, p.country].filter(Boolean).join(", ")}
+                                DOB:{" "}
+                                {p.date_of_birth
+                                  ? format(new Date(p.date_of_birth + "T00:00:00"), "dd MMM yyyy")
+                                  : "—"}
                               </span>
+                              {p.phone && <span>{p.phone}</span>}
+                              {(p.postal_code || p.town || p.country) && (
+                                <span>
+                                  {[p.postal_code, p.town, p.country].filter(Boolean).join(", ")}
+                                </span>
+                              )}
+                            </div>
+                            {p.address && (
+                              <p className="text-xs text-muted-foreground">{p.address}</p>
                             )}
                           </div>
-                          {p.address && (
-                            <p className="text-xs text-muted-foreground">{p.address}</p>
-                          )}
-                        </div>
-                      ))}
+                        ))}
+                      </div>
                     </div>
                   )}
                 </div>

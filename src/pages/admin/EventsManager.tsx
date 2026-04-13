@@ -3,6 +3,7 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
@@ -10,6 +11,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { toast } from "sonner";
 import { Plus, Pencil, Trash2, CalendarDays } from "lucide-react";
 import { format } from "date-fns";
+import ImageUpload from "@/components/ImageUpload";
 
 interface EventForm {
   name_fr: string;
@@ -17,6 +19,11 @@ interface EventForm {
   event_date: string;
   registration_deadline: string;
   is_active: boolean;
+  image_url: string;
+  description_fr: string;
+  description_en: string;
+  disclaimer_fr: string;
+  disclaimer_en: string;
 }
 
 const emptyForm: EventForm = {
@@ -25,6 +32,11 @@ const emptyForm: EventForm = {
   event_date: "",
   registration_deadline: "",
   is_active: true,
+  image_url: "",
+  description_fr: "",
+  description_en: "",
+  disclaimer_fr: "",
+  disclaimer_en: "",
 };
 
 const EventsManager = () => {
@@ -57,9 +69,13 @@ const EventsManager = () => {
         name_fr: form.name_fr.trim(),
         name_en: form.name_en.trim(),
         event_date: form.event_date,
-        // datetime-local gives "YYYY-MM-DDTHH:mm", convert to ISO with Z offset
         registration_deadline: new Date(form.registration_deadline).toISOString(),
         is_active: form.is_active,
+        image_url: form.image_url.trim() || null,
+        description_fr: form.description_fr.trim() || null,
+        description_en: form.description_en.trim() || null,
+        disclaimer_fr: form.disclaimer_fr.trim() || null,
+        disclaimer_en: form.disclaimer_en.trim() || null,
       };
 
       if (editingId) {
@@ -102,7 +118,6 @@ const EventsManager = () => {
 
   const openEdit = (ev: NonNullable<typeof events>[number]) => {
     setEditingId(ev.id);
-    // Convert stored ISO deadline back to datetime-local format (YYYY-MM-DDTHH:mm)
     const deadlineLocal = ev.registration_deadline
       ? new Date(ev.registration_deadline).toISOString().slice(0, 16)
       : "";
@@ -112,6 +127,11 @@ const EventsManager = () => {
       event_date: ev.event_date,
       registration_deadline: deadlineLocal,
       is_active: ev.is_active,
+      image_url: ev.image_url ?? "",
+      description_fr: ev.description_fr ?? "",
+      description_en: ev.description_en ?? "",
+      disclaimer_fr: ev.disclaimer_fr ?? "",
+      disclaimer_en: ev.disclaimer_en ?? "",
     });
     setDialogOpen(true);
   };
@@ -129,11 +149,13 @@ const EventsManager = () => {
               Add Event
             </Button>
           </DialogTrigger>
-          <DialogContent className="max-w-lg">
+          <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
             <DialogHeader>
               <DialogTitle>{editingId ? "Edit Event" : "Add Event"}</DialogTitle>
             </DialogHeader>
-            <div className="space-y-4 pt-1">
+            <div className="space-y-5 pt-1">
+
+              {/* Names */}
               <div className="grid grid-cols-2 gap-4">
                 <div className="space-y-1.5">
                   <Label>Name (FR) <span className="text-destructive">*</span></Label>
@@ -152,6 +174,8 @@ const EventsManager = () => {
                   />
                 </div>
               </div>
+
+              {/* Dates */}
               <div className="space-y-1.5">
                 <Label>Race Date <span className="text-destructive">*</span></Label>
                 <Input
@@ -171,6 +195,70 @@ const EventsManager = () => {
                   Once this deadline passes, the event will no longer appear on the registration page.
                 </p>
               </div>
+
+              {/* Image */}
+              <div className="space-y-1.5">
+                <Label>Event Image</Label>
+                <ImageUpload
+                  value={form.image_url}
+                  onChange={(url) => setForm({ ...form, image_url: url })}
+                  bucket="images"
+                  folder="events"
+                />
+              </div>
+
+              {/* Description */}
+              <div className="space-y-3">
+                <p className="text-sm font-semibold text-foreground">Description</p>
+                <div className="space-y-1.5">
+                  <Label>Description (FR)</Label>
+                  <Textarea
+                    value={form.description_fr}
+                    placeholder="Description en français..."
+                    rows={3}
+                    onChange={(e) => setForm({ ...form, description_fr: e.target.value })}
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <Label>Description (EN)</Label>
+                  <Textarea
+                    value={form.description_en}
+                    placeholder="Description in English..."
+                    rows={3}
+                    onChange={(e) => setForm({ ...form, description_en: e.target.value })}
+                  />
+                </div>
+              </div>
+
+              {/* Disclaimer */}
+              <div className="space-y-3">
+                <div>
+                  <p className="text-sm font-semibold text-foreground">Disclaimer</p>
+                  <p className="text-xs text-muted-foreground mt-0.5">
+                    Shown in red on the event detail page. Supports HTML (e.g. &lt;strong&gt;, &lt;br&gt;).
+                  </p>
+                </div>
+                <div className="space-y-1.5">
+                  <Label>Disclaimer (FR)</Label>
+                  <Textarea
+                    value={form.disclaimer_fr}
+                    placeholder="Avertissement en français..."
+                    rows={3}
+                    onChange={(e) => setForm({ ...form, disclaimer_fr: e.target.value })}
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <Label>Disclaimer (EN)</Label>
+                  <Textarea
+                    value={form.disclaimer_en}
+                    placeholder="Disclaimer in English..."
+                    rows={3}
+                    onChange={(e) => setForm({ ...form, disclaimer_en: e.target.value })}
+                  />
+                </div>
+              </div>
+
+              {/* Active toggle */}
               <div className="flex items-center gap-2">
                 <Switch
                   checked={form.is_active}
@@ -178,6 +266,7 @@ const EventsManager = () => {
                 />
                 <Label>Active</Label>
               </div>
+
               <Button
                 className="w-full"
                 onClick={() => saveMutation.mutate()}
@@ -210,7 +299,18 @@ const EventsManager = () => {
                 const deadlinePassed = isDeadlinePassed(ev.registration_deadline);
                 return (
                   <TableRow key={ev.id}>
-                    <TableCell className="font-medium">{ev.name_en}</TableCell>
+                    <TableCell className="font-medium">
+                      <div className="flex items-center gap-2">
+                        {ev.image_url && (
+                          <img
+                            src={ev.image_url}
+                            alt={ev.name_en}
+                            className="h-8 w-12 object-cover rounded"
+                          />
+                        )}
+                        {ev.name_en}
+                      </div>
+                    </TableCell>
                     <TableCell>{ev.name_fr}</TableCell>
                     <TableCell>
                       <span className="flex items-center gap-1.5 text-sm">

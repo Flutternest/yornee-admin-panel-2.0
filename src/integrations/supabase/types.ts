@@ -50,11 +50,57 @@ export type Database = {
         }
         Relationships: []
       }
+      buyer_info: {
+        Row: {
+          created_at: string
+          email: string
+          first_name: string
+          heard_about: string
+          id: string
+          last_name: string
+          phone: string
+          registration_id: string
+        }
+        Insert: {
+          created_at?: string
+          email: string
+          first_name: string
+          heard_about: string
+          id?: string
+          last_name: string
+          phone: string
+          registration_id: string
+        }
+        Update: {
+          created_at?: string
+          email?: string
+          first_name?: string
+          heard_about?: string
+          id?: string
+          last_name?: string
+          phone?: string
+          registration_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "buyer_info_registration_id_fkey"
+            columns: ["registration_id"]
+            isOneToOne: true
+            referencedRelation: "registrations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       events: {
         Row: {
           created_at: string
+          description_en: string | null
+          description_fr: string | null
+          disclaimer_en: string | null
+          disclaimer_fr: string | null
           event_date: string
           id: string
+          image_url: string | null
           is_active: boolean
           name_en: string
           name_fr: string
@@ -62,8 +108,13 @@ export type Database = {
         }
         Insert: {
           created_at?: string
+          description_en?: string | null
+          description_fr?: string | null
+          disclaimer_en?: string | null
+          disclaimer_fr?: string | null
           event_date: string
           id?: string
+          image_url?: string | null
           is_active?: boolean
           name_en: string
           name_fr: string
@@ -71,8 +122,13 @@ export type Database = {
         }
         Update: {
           created_at?: string
+          description_en?: string | null
+          description_fr?: string | null
+          disclaimer_en?: string | null
+          disclaimer_fr?: string | null
           event_date?: string
           id?: string
+          image_url?: string | null
           is_active?: boolean
           name_en?: string
           name_fr?: string

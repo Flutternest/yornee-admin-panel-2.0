@@ -19,6 +19,7 @@ interface CategoryForm {
   name_en: string;
   description_fr: string;
   description_en: string;
+  start_time: string;
   max_participants: string;
   registration_fee: string;
   is_active: boolean;
@@ -30,10 +31,17 @@ const emptyForm: CategoryForm = {
   name_en: "",
   description_fr: "",
   description_en: "",
+  start_time: "",
   max_participants: "",
   registration_fee: "0",
   is_active: true,
   event_id: "",
+};
+
+const toDatetimeLocal = (value: string | null | undefined) => {
+  if (!value) return "";
+  // Supabase may return "YYYY-MM-DDTHH:mm:ss" (or with timezone). Input expects "YYYY-MM-DDTHH:mm".
+  return value.replace("Z", "").slice(0, 16);
 };
 
 const CategoriesManager = () => {
@@ -92,6 +100,7 @@ const CategoriesManager = () => {
         name_en: form.name_en.trim(),
         description_fr: form.description_fr || null,
         description_en: form.description_en || null,
+        start_time: form.start_time || null,
         max_participants: form.max_participants ? parseInt(form.max_participants) : null,
         registration_fee: form.registration_fee ? parseFloat(form.registration_fee) : 0,
         is_active: form.is_active,
@@ -143,6 +152,7 @@ const CategoriesManager = () => {
       name_en: c.name_en,
       description_fr: c.description_fr || "",
       description_en: c.description_en || "",
+      start_time: toDatetimeLocal((c as any).start_time),
       max_participants: c.max_participants?.toString() || "",
       registration_fee: c.registration_fee?.toString() || "0",
       is_active: c.is_active,
@@ -224,6 +234,15 @@ const CategoriesManager = () => {
                 <Textarea
                   value={form.description_en}
                   onChange={(e) => setForm({ ...form, description_en: e.target.value })}
+                />
+              </div>
+
+              <div className="space-y-1.5">
+                <Label>Start Time</Label>
+                <Input
+                  type="datetime-local"
+                  value={form.start_time}
+                  onChange={(e) => setForm({ ...form, start_time: e.target.value })}
                 />
               </div>
 

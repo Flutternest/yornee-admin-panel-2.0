@@ -17,6 +17,7 @@ interface EventForm {
   name_en: string;
   event_date: string;
   publish_status: "draft" | "published";
+  location: string;
   image_url: string;
   description_fr: string;
   description_en: string;
@@ -29,6 +30,7 @@ const emptyForm: EventForm = {
   name_en: "",
   event_date: "",
   publish_status: "draft",
+  location: "",
   image_url: "",
   description_fr: "",
   description_en: "",
@@ -66,6 +68,7 @@ const EventsManager = () => {
         name_en: form.name_en.trim(),
         event_date: form.event_date,
         publish_status: form.publish_status,
+        location: form.location.trim() || null,
         image_url: form.image_url.trim() || null,
         description_fr: form.description_fr.trim() || null,
         description_en: form.description_en.trim() || null,
@@ -134,6 +137,7 @@ const EventsManager = () => {
       name_en: ev.name_en,
       event_date: ev.event_date,
       publish_status: (ev.publish_status as "draft" | "published") ?? "draft",
+      location: ev.location ?? "",
       image_url: ev.image_url ?? "",
       description_fr: ev.description_fr ?? "",
       description_en: ev.description_en ?? "",
@@ -187,6 +191,16 @@ const EventsManager = () => {
                   type="date"
                   value={form.event_date}
                   onChange={(e) => setForm({ ...form, event_date: e.target.value })}
+                />
+              </div>
+
+              {/* Location */}
+              <div className="space-y-1.5">
+                <Label>Location</Label>
+                <Input
+                  value={form.location}
+                  placeholder="e.g. Lausanne, Switzerland"
+                  onChange={(e) => setForm({ ...form, location: e.target.value })}
                 />
               </div>
 

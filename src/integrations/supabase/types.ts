@@ -102,6 +102,7 @@ export type Database = {
           id: string
           image_url: string | null
           is_active: boolean
+          location: string | null
           name_en: string
           name_fr: string
           publish_status: string
@@ -116,6 +117,7 @@ export type Database = {
           id?: string
           image_url?: string | null
           is_active?: boolean
+          location?: string | null
           name_en: string
           name_fr: string
           publish_status?: string
@@ -130,6 +132,7 @@ export type Database = {
           id?: string
           image_url?: string | null
           is_active?: boolean
+          location?: string | null
           name_en?: string
           name_fr?: string
           publish_status?: string
@@ -193,6 +196,7 @@ export type Database = {
           name_en: string
           name_fr: string
           registration_fee: number | null
+          start_time: string | null
         }
         Insert: {
           created_at?: string
@@ -205,6 +209,7 @@ export type Database = {
           name_en: string
           name_fr: string
           registration_fee?: number | null
+          start_time?: string | null
         }
         Update: {
           created_at?: string
@@ -217,6 +222,7 @@ export type Database = {
           name_en?: string
           name_fr?: string
           registration_fee?: number | null
+          start_time?: string | null
         }
         Relationships: [
           {

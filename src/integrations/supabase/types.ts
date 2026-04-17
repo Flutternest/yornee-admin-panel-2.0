@@ -104,7 +104,7 @@ export type Database = {
           is_active: boolean
           name_en: string
           name_fr: string
-          registration_deadline: string
+          publish_status: string
         }
         Insert: {
           created_at?: string
@@ -118,7 +118,7 @@ export type Database = {
           is_active?: boolean
           name_en: string
           name_fr: string
-          registration_deadline: string
+          publish_status?: string
         }
         Update: {
           created_at?: string
@@ -132,7 +132,7 @@ export type Database = {
           is_active?: boolean
           name_en?: string
           name_fr?: string
-          registration_deadline?: string
+          publish_status?: string
         }
         Relationships: []
       }

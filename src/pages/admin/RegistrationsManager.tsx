@@ -668,25 +668,24 @@ const RegistrationsManager = () => {
                                     Payment Summary
                                   </p>
                                   <div className="bg-card rounded-lg border border-border/60 p-4 shadow-sm max-w-xs space-y-1.5 text-sm">
-                                    {(reg as any).promo_code_used && (
-                                      <div className="flex items-center justify-between gap-4">
-                                        <span className="text-muted-foreground flex items-center gap-1.5">
-                                          <Tag className="h-3 w-3 shrink-0" />
-                                          Promo Code
-                                        </span>
-                                        <span className="font-mono font-semibold text-foreground tracking-widest text-xs bg-muted px-2 py-0.5 rounded">
-                                          {(reg as any).promo_code_used}
-                                        </span>
-                                      </div>
-                                    )}
-                                    {(reg as any).discount_amount != null && (reg as any).discount_amount > 0 && (
-                                      <div className="flex items-center justify-between gap-4">
-                                        <span className="text-muted-foreground">Discount</span>
-                                        <span className="font-medium text-green-700">
-                                          −{Number((reg as any).discount_amount).toFixed(2)} CHF
-                                        </span>
-                                      </div>
-                                    )}
+                                    <div className="flex items-center justify-between gap-4">
+                                      <span className="text-muted-foreground flex items-center gap-1.5">
+                                        <Tag className="h-3 w-3 shrink-0" />
+                                        Promo Code
+                                      </span>
+                                      <span className="font-mono font-semibold text-foreground tracking-widest text-xs bg-muted px-2 py-0.5 rounded">
+                                        {(reg as any).promo_code_used ?? "-"}
+                                      </span>
+                                    </div>
+                                    
+                                    <div className="flex items-center justify-between gap-4">
+                                      <span className="text-muted-foreground">
+                                        Discount
+                                      </span>
+                                      <span className={cn("font-medium", (reg as any).discount_amount != null && (reg as any).discount_amount > 0 ? "text-green-700" : "text-muted-foreground")}>
+                                        {(reg as any).discount_amount != null && (reg as any).discount_amount > 0 ? `−${Number((reg as any).discount_amount).toFixed(2)} CHF` : "-"}
+                                      </span>
+                                    </div>
                                     {(reg as any).total_amount != null && (
                                       <div className="flex items-center justify-between gap-4 border-t border-border/60 pt-1.5 mt-1.5">
                                         <span className="font-semibold text-foreground">Total Paid</span>

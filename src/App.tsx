@@ -17,6 +17,7 @@ import CategoriesManager from "./pages/admin/CategoriesManager";
 import RegistrationsManager from "./pages/admin/RegistrationsManager";
 import EventsManager from "./pages/admin/EventsManager";
 import PromoCodesManager from "./pages/admin/PromoCodesManager";
+import ParticipantsManager from "./pages/admin/ParticipantsManager";
 
 const queryClient = new QueryClient();
 
@@ -39,6 +40,7 @@ const App = () => (
                 <Route path="products" element={<ProductsManager />} />
                 <Route path="categories" element={<CategoriesManager />} />
                 <Route path="registrations" element={<RegistrationsManager />} />
+                <Route path="participants" element={<ParticipantsManager />} />
                 <Route path="events" element={<EventsManager />} />
                 <Route path="promo-codes" element={<PromoCodesManager />} />
               </Route>

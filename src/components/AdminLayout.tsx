@@ -28,6 +28,7 @@ interface NavItemProps {
 const registrationNavItems: NavItemProps[] = [
   { to: "/admin/events", icon: CalendarDays, label: "Events" },
   { to: "/admin/registrations", icon: Users, label: "Registrations" },
+  { to: "/admin/participants", icon: Users, label: "Participants" },
   { to: "/admin/categories", icon: Trophy, label: "Race Categories" },
   { to: "/admin/promo-codes", icon: Tag, label: "Promo Codes" },
 ];

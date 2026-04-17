@@ -38,10 +38,18 @@ const emptyForm: CategoryForm = {
   event_id: "",
 };
 
+const pad2 = (n: number) => n.toString().padStart(2, "0");
+
+const dateToDatetimeLocal = (d: Date) => {
+  return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}T${pad2(d.getHours())}:${pad2(d.getMinutes())}`;
+};
+
 const toDatetimeLocal = (value: string | null | undefined) => {
   if (!value) return "";
-  // Supabase may return "YYYY-MM-DDTHH:mm:ss" (or with timezone). Input expects "YYYY-MM-DDTHH:mm".
-  return value.replace("Z", "").slice(0, 16);
+  // DB stores TIMESTAMPTZ; convert to the user's local time for <input type="datetime-local">.
+  const d = new Date(value);
+  if (Number.isNaN(d.getTime())) return "";
+  return dateToDatetimeLocal(d);
 };
 
 const CategoriesManager = () => {
@@ -100,7 +108,7 @@ const CategoriesManager = () => {
         name_en: form.name_en.trim(),
         description_fr: form.description_fr || null,
         description_en: form.description_en || null,
-        start_time: form.start_time || null,
+        start_time: form.start_time ? new Date(form.start_time).toISOString() : null,
         max_participants: form.max_participants ? parseInt(form.max_participants) : null,
         registration_fee: form.registration_fee ? parseFloat(form.registration_fee) : 0,
         is_active: form.is_active,

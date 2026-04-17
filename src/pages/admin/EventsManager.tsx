@@ -56,6 +56,30 @@ const EventsManager = () => {
     },
   });
 
+  const { data: eventTotals } = useQuery({
+    queryKey: ["events_aggregates"],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("registrations")
+        .select("event_id, total_participants, total_amount");
+      if (error) throw error;
+
+      const totals: Record<
+        string,
+        { totalParticipants: number; totalAmount: number }
+      > = {};
+
+      for (const r of data ?? []) {
+        const eventId = r.event_id;
+        if (!totals[eventId]) totals[eventId] = { totalParticipants: 0, totalAmount: 0 };
+        totals[eventId].totalParticipants += r.total_participants ?? 0;
+        totals[eventId].totalAmount += r.total_amount ?? 0;
+      }
+
+      return totals;
+    },
+  });
+
   const saveMutation = useMutation({
     mutationFn: async () => {
       if (!form.name_fr.trim() || !form.name_en.trim()) {
@@ -288,6 +312,8 @@ const EventsManager = () => {
                 <TableHead>Name (EN)</TableHead>
                 <TableHead>Name (FR)</TableHead>
                 <TableHead>Race Date</TableHead>
+                <TableHead className="w-36 text-center">Participants</TableHead>
+                <TableHead className="w-40 text-right">Total Amount</TableHead>
                 <TableHead>Visibility</TableHead>
                 <TableHead>Actions</TableHead>
               </TableRow>
@@ -295,6 +321,7 @@ const EventsManager = () => {
             <TableBody>
               {events?.map((ev) => {
                 const isPublished = ev.publish_status === "published";
+                const totals = eventTotals?.[ev.id] ?? { totalParticipants: 0, totalAmount: 0 };
                 return (
                   <TableRow key={ev.id}>
                     <TableCell className="font-medium">
@@ -315,6 +342,18 @@ const EventsManager = () => {
                         <CalendarDays className="h-3.5 w-3.5 text-muted-foreground" />
                         {format(new Date(ev.event_date + "T00:00:00"), "dd MMM yyyy")}
                       </span>
+                    </TableCell>
+                    <TableCell className="text-center">
+                      <span className="inline-flex items-center justify-center h-6 min-w-8 px-2 rounded-full bg-primary/10 text-primary text-xs font-bold tabular-nums">
+                        {totals.totalParticipants}
+                      </span>
+                    </TableCell>
+                    <TableCell className="text-right text-sm font-medium text-foreground tabular-nums">
+                      {totals.totalAmount === 0 ? (
+                        <span className="text-muted-foreground italic text-xs">Free</span>
+                      ) : (
+                        `${totals.totalAmount.toFixed(2)} CHF`
+                      )}
                     </TableCell>
                     <TableCell>
                       {/* Instant publish / draft toggle */}
@@ -367,7 +406,7 @@ const EventsManager = () => {
               })}
               {events?.length === 0 && (
                 <TableRow>
-                  <TableCell colSpan={5} className="text-center text-muted-foreground py-10">
+                  <TableCell colSpan={7} className="text-center text-muted-foreground py-10">
                     No events yet. Create one to get started.
                   </TableCell>
                 </TableRow>

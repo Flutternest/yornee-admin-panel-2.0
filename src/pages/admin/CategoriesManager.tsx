@@ -304,6 +304,7 @@ const CategoriesManager = () => {
                 <TableHead>Event</TableHead>
                 <TableHead>Name (EN)</TableHead>
                 <TableHead>Name (FR)</TableHead>
+                <TableHead>Start Time</TableHead>
                 <TableHead>Max Participants</TableHead>
                 <TableHead>Fee (CHF)</TableHead>
                 <TableHead>Status</TableHead>
@@ -318,6 +319,15 @@ const CategoriesManager = () => {
                   </TableCell>
                   <TableCell className="font-medium">{c.name_en}</TableCell>
                   <TableCell>{c.name_fr}</TableCell>
+                  <TableCell className="font-mono text-sm">
+                    {(c as any).start_time
+                      ? new Date((c as any).start_time).toLocaleTimeString("en-US", {
+                          hour: "numeric",
+                          minute: "2-digit",
+                          hour12: true,
+                        })
+                      : "—"}
+                  </TableCell>
                   <TableCell>{c.max_participants ?? "—"}</TableCell>
                   <TableCell>{c.registration_fee ?? 0}</TableCell>
                   <TableCell>
@@ -349,7 +359,7 @@ const CategoriesManager = () => {
               ))}
               {categories?.length === 0 && (
                 <TableRow>
-                  <TableCell colSpan={7} className="text-center text-muted-foreground py-10">
+                  <TableCell colSpan={8} className="text-center text-muted-foreground py-10">
                     No categories yet. Create an event first, then add categories to it.
                   </TableCell>
                 </TableRow>

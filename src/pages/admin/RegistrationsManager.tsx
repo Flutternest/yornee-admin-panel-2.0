@@ -28,6 +28,7 @@ import {
 } from "lucide-react";
 import { format } from "date-fns";
 import { cn } from "@/lib/utils";
+import { combinePhoneNumber, getCountryName, getCountryOptions } from "@/lib/countryData";
 
 const PAGE_SIZE = 20;
 
@@ -37,6 +38,7 @@ interface ParticipantForm {
   email: string;
   date_of_birth: string;
   phone: string;
+  phone_country: string;
   address: string;
   postal_code: string;
   town: string;
@@ -50,20 +52,23 @@ const emptyParticipant = (): ParticipantForm => ({
   email: "",
   date_of_birth: "",
   phone: "",
+  phone_country: "CH",
   address: "",
   postal_code: "",
   town: "",
-  country: "Switzerland",
+  country: "CH",
   race_category_id: "",
 });
 
 const RegistrationsManager = () => {
+  const countryOptions = getCountryOptions("en");
   const queryClient = useQueryClient();
   const [dialogOpen, setDialogOpen] = useState(false);
   const [selectedEventId, setSelectedEventId] = useState<string>("");
   const [filterEventId, setFilterEventId] = useState<string>("all");
   const [contactEmail, setContactEmail] = useState("");
   const [contactPhone, setContactPhone] = useState("");
+  const [contactPhoneCountry, setContactPhoneCountry] = useState("CH");
   const [participants, setParticipants] = useState<ParticipantForm[]>([emptyParticipant()]);
   const [expandedId, setExpandedId] = useState<string | null>(null);
   const [page, setPage] = useState(0);
@@ -171,7 +176,7 @@ const RegistrationsManager = () => {
         .from("registrations")
         .insert({
           contact_email: contactEmail,
-          contact_phone: contactPhone || null,
+          contact_phone: combinePhoneNumber(contactPhoneCountry, contactPhone) || null,
           total_participants: participants.length,
           event_id: selectedEventId,
         })
@@ -185,11 +190,11 @@ const RegistrationsManager = () => {
         last_name: p.last_name,
         email: p.email,
         date_of_birth: p.date_of_birth,
-        phone: p.phone || null,
+        phone: combinePhoneNumber(p.phone_country, p.phone) || null,
         address: p.address || null,
         postal_code: p.postal_code || null,
         town: p.town || null,
-        country: p.country,
+        country: getCountryName(p.country, "en"),
         race_category_id: p.race_category_id,
         is_primary: i === 0,
       }));
@@ -205,6 +210,7 @@ const RegistrationsManager = () => {
       setSelectedEventId("");
       setContactEmail("");
       setContactPhone("");
+      setContactPhoneCountry("CH");
       setParticipants([emptyParticipant()]);
       toast.success("Registration created successfully!");
     },
@@ -321,12 +327,28 @@ const RegistrationsManager = () => {
                   </div>
                   <div className="space-y-1.5">
                     <Label>Contact Phone</Label>
-                    <Input
-                      type="tel"
-                      placeholder="+41 ..."
-                      value={contactPhone}
-                      onChange={(e) => setContactPhone(e.target.value)}
-                    />
+                    <div className="grid gap-3 sm:grid-cols-[100px_minmax(0,1fr)]">
+                      <Select value={contactPhoneCountry} onValueChange={setContactPhoneCountry}>
+                        <SelectTrigger>
+                          <SelectValue>
+                            {countryOptions.find((option) => option.code === contactPhoneCountry)?.dialCode}
+                          </SelectValue>
+                        </SelectTrigger>
+                        <SelectContent className="max-h-72">
+                          {countryOptions.map((option) => (
+                            <SelectItem key={option.code} value={option.code}>
+                              {option.name} ({option.dialCode})
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                      <Input
+                        type="tel"
+                        placeholder="Phone number"
+                        value={contactPhone}
+                        onChange={(e) => setContactPhone(e.target.value)}
+                      />
+                    </div>
                   </div>
                 </div>
 
@@ -381,11 +403,49 @@ const RegistrationsManager = () => {
                         </div>
                         <div className="space-y-1.5">
                           <Label className="text-xs">Phone</Label>
-                          <Input type="tel" value={p.phone} onChange={(e) => updatePart(i, "phone", e.target.value)} />
+                          <div className="grid gap-3">
+                            <Select
+                              value={p.phone_country}
+                              onValueChange={(value) => updatePart(i, "phone_country", value)}
+                            >
+                              <SelectTrigger>
+                                <SelectValue>
+                                  {countryOptions.find((option) => option.code === p.phone_country)?.dialCode}
+                                </SelectValue>
+                              </SelectTrigger>
+                              <SelectContent className="max-h-72">
+                                {countryOptions.map((option) => (
+                                  <SelectItem key={option.code} value={option.code}>
+                                    {option.name} ({option.dialCode})
+                                  </SelectItem>
+                                ))}
+                              </SelectContent>
+                            </Select>
+                            <Input type="tel" value={p.phone} onChange={(e) => updatePart(i, "phone", e.target.value)} />
+                          </div>
                         </div>
                         <div className="space-y-1.5">
                           <Label className="text-xs">Country</Label>
-                          <Input value={p.country} onChange={(e) => updatePart(i, "country", e.target.value)} />
+                          <Select
+                            value={p.country}
+                            onValueChange={(value) => {
+                              updatePart(i, "country", value);
+                              if (!p.phone.trim()) {
+                                updatePart(i, "phone_country", value);
+                              }
+                            }}
+                          >
+                            <SelectTrigger>
+                              <SelectValue />
+                            </SelectTrigger>
+                            <SelectContent className="max-h-72">
+                              {countryOptions.map((option) => (
+                                <SelectItem key={option.code} value={option.code}>
+                                  {option.name}
+                                </SelectItem>
+                              ))}
+                            </SelectContent>
+                          </Select>
                         </div>
                         <div className="space-y-1.5">
                           <Label className="text-xs">Address</Label>

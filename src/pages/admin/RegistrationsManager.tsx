@@ -25,6 +25,12 @@ import {
   ShoppingBag,
   Megaphone,
   Tag,
+  ExternalLink,
+  Copy,
+  Check,
+  CreditCard,
+  Clock,
+  TrendingUp,
 } from "lucide-react";
 import { format } from "date-fns";
 import { cn } from "@/lib/utils";
@@ -60,6 +66,22 @@ const emptyParticipant = (): ParticipantForm => ({
   race_category_id: "",
 });
 
+const paymentStatusConfig: Record<string, { label: string; className: string }> = {
+  paid: { label: "Paid", className: "bg-green-50 text-green-700" },
+  free: { label: "Free", className: "bg-blue-50 text-blue-700" },
+  confirmed: { label: "Confirmed", className: "bg-green-50 text-green-700" },
+  pending_payment: { label: "Pending Payment", className: "bg-amber-50 text-amber-700" },
+};
+
+const PaymentStatusBadge = ({ status }: { status: string }) => {
+  const config = paymentStatusConfig[status] ?? { label: status, className: "bg-muted text-muted-foreground" };
+  return (
+    <Badge variant="outline" className={cn("text-xs font-medium border-0 whitespace-nowrap", config.className)}>
+      {config.label}
+    </Badge>
+  );
+};
+
 const RegistrationsManager = () => {
   const countryOptions = getCountryOptions("en");
   const queryClient = useQueryClient();
@@ -72,6 +94,8 @@ const RegistrationsManager = () => {
   const [participants, setParticipants] = useState<ParticipantForm[]>([emptyParticipant()]);
   const [expandedId, setExpandedId] = useState<string | null>(null);
   const [page, setPage] = useState(0);
+  const [filterStatus, setFilterStatus] = useState<string>("all");
+  const [copiedId, setCopiedId] = useState<string | null>(null);
 
   // ── Queries ─────────────────────────────────────────────────────
   const { data: events } = useQuery({
@@ -88,12 +112,13 @@ const RegistrationsManager = () => {
 
   // Total count (and total participant sum) for the current filter — no pagination
   const { data: countData } = useQuery({
-    queryKey: ["registrations_count", filterEventId],
+    queryKey: ["registrations_count", filterEventId, filterStatus],
     queryFn: async () => {
       let q = supabase
         .from("registrations")
         .select("total_participants", { count: "exact" });
       if (filterEventId !== "all") q = q.eq("event_id", filterEventId);
+      if (filterStatus !== "all") q = q.eq("status", filterStatus);
       const { data, count, error } = await q;
       if (error) throw error;
       const totalParticipants = (data ?? []).reduce(
@@ -104,9 +129,30 @@ const RegistrationsManager = () => {
     },
   });
 
+  // Revenue stats — total collected and pending amount (unfiltered by status so always visible)
+  const { data: revenueData } = useQuery({
+    queryKey: ["registrations_revenue", filterEventId],
+    queryFn: async () => {
+      let q = supabase
+        .from("registrations")
+        .select("total_amount, status");
+      if (filterEventId !== "all") q = q.eq("event_id", filterEventId);
+      const { data, error } = await q;
+      if (error) throw error;
+      const rows = data ?? [];
+      const collected = rows
+        .filter((r) => r.status === "paid" || r.status === "confirmed" || r.status === "free")
+        .reduce((sum, r) => sum + (Number(r.total_amount) || 0), 0);
+      const pending = rows
+        .filter((r) => r.status === "pending_payment")
+        .reduce((sum, r) => sum + (Number(r.total_amount) || 0), 0);
+      return { collected, pending };
+    },
+  });
+
   // Paginated registrations for current page + filter
   const { data: registrations, isLoading } = useQuery({
-    queryKey: ["registrations", filterEventId, page],
+    queryKey: ["registrations", filterEventId, filterStatus, page],
     queryFn: async () => {
       const from = page * PAGE_SIZE;
       const to = from + PAGE_SIZE - 1;
@@ -116,6 +162,7 @@ const RegistrationsManager = () => {
         .order("created_at", { ascending: false })
         .range(from, to);
       if (filterEventId !== "all") q = q.eq("event_id", filterEventId);
+      if (filterStatus !== "all") q = q.eq("status", filterStatus);
       const { data, error } = await q;
       if (error) throw error;
       return data;
@@ -245,6 +292,18 @@ const RegistrationsManager = () => {
     setExpandedId(null);
   };
 
+  const handleStatusFilterChange = (value: string) => {
+    setFilterStatus(value);
+    setPage(0);
+    setExpandedId(null);
+  };
+
+  const copyToClipboard = (text: string, id: string) => {
+    navigator.clipboard.writeText(text);
+    setCopiedId(id);
+    setTimeout(() => setCopiedId(null), 2000);
+  };
+
   // ── Render ───────────────────────────────────────────────────────
   return (
     <div className="space-y-6">
@@ -272,6 +331,20 @@ const RegistrationsManager = () => {
                   {ev.name_en}
                 </SelectItem>
               ))}
+            </SelectContent>
+          </Select>
+
+          {/* Payment status filter */}
+          <Select value={filterStatus} onValueChange={handleStatusFilterChange}>
+            <SelectTrigger className="w-44">
+              <SelectValue placeholder="All statuses" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">All Statuses</SelectItem>
+              <SelectItem value="paid">Paid</SelectItem>
+              <SelectItem value="free">Free</SelectItem>
+              <SelectItem value="confirmed">Confirmed</SelectItem>
+              <SelectItem value="pending_payment">Pending Payment</SelectItem>
             </SelectContent>
           </Select>
 
@@ -509,6 +582,56 @@ const RegistrationsManager = () => {
         </div>
       </div>
 
+      {/* Revenue stats */}
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <div className="rounded-xl border border-border bg-card p-5 flex items-center gap-4">
+          <div className="h-10 w-10 rounded-full bg-green-50 flex items-center justify-center shrink-0">
+            <TrendingUp className="h-5 w-5 text-green-600" />
+          </div>
+          <div>
+            <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Revenue Collected</p>
+            <p className="text-xl font-bold text-foreground mt-0.5">
+              {revenueData?.collected != null
+                ? revenueData.collected === 0
+                  ? "CHF 0.00"
+                  : `CHF ${revenueData.collected.toFixed(2)}`
+                : "—"}
+            </p>
+          </div>
+        </div>
+
+        <div className="rounded-xl border border-border bg-card p-5 flex items-center gap-4">
+          <div className="h-10 w-10 rounded-full bg-amber-50 flex items-center justify-center shrink-0">
+            <Clock className="h-5 w-5 text-amber-600" />
+          </div>
+          <div>
+            <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Pending Payment</p>
+            <p className="text-xl font-bold text-foreground mt-0.5">
+              {revenueData?.pending != null
+                ? revenueData.pending === 0
+                  ? "CHF 0.00"
+                  : `CHF ${revenueData.pending.toFixed(2)}`
+                : "—"}
+            </p>
+          </div>
+        </div>
+
+        <div className="rounded-xl border border-border bg-card p-5 flex items-center gap-4">
+          <div className="h-10 w-10 rounded-full bg-primary/10 flex items-center justify-center shrink-0">
+            <CreditCard className="h-5 w-5 text-primary" />
+          </div>
+          <div>
+            <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Total Registrations</p>
+            <p className="text-xl font-bold text-foreground mt-0.5">
+              {totalRegistrations}
+              <span className="text-sm font-normal text-muted-foreground ml-1.5">
+                · {totalParticipants} participants
+              </span>
+            </p>
+          </div>
+        </div>
+      </div>
+
       {/* Table */}
       {isLoading ? (
         <div className="flex items-center justify-center py-16 text-muted-foreground text-sm">
@@ -588,17 +711,7 @@ const RegistrationsManager = () => {
                           )}
                         </TableCell>
                         <TableCell>
-                          <Badge
-                            variant="outline"
-                            className={cn(
-                              "text-xs font-medium border-0",
-                              reg.status === "confirmed"
-                                ? "bg-green-50 text-green-700"
-                                : "bg-muted text-muted-foreground"
-                            )}
-                          >
-                            {reg.status ?? "pending"}
-                          </Badge>
+                          <PaymentStatusBadge status={reg.status ?? "pending"} />
                         </TableCell>
                         <TableCell className="text-sm text-muted-foreground">
                           <span className="flex items-center gap-1.5">
@@ -661,13 +774,17 @@ const RegistrationsManager = () => {
                               )}
 
                               {/* Financial summary */}
-                              {((reg as any).total_amount != null || (reg as any).promo_code_used) && (
+                              {((reg as any).total_amount != null || (reg as any).promo_code_used || (reg as any).stripe_session_id) && (
                                 <div>
                                   <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-3 flex items-center gap-1.5">
                                     <Tag className="h-3 w-3" />
                                     Payment Summary
                                   </p>
-                                  <div className="bg-card rounded-lg border border-border/60 p-4 shadow-sm max-w-xs space-y-1.5 text-sm">
+                                  <div className="bg-card rounded-lg border border-border/60 p-4 shadow-sm max-w-sm space-y-1.5 text-sm">
+                                    <div className="flex items-center justify-between gap-4">
+                                      <span className="text-muted-foreground">Status</span>
+                                      <PaymentStatusBadge status={reg.status ?? "pending"} />
+                                    </div>
                                     <div className="flex items-center justify-between gap-4">
                                       <span className="text-muted-foreground flex items-center gap-1.5">
                                         <Tag className="h-3 w-3 shrink-0" />
@@ -677,23 +794,97 @@ const RegistrationsManager = () => {
                                         {(reg as any).promo_code_used ?? "-"}
                                       </span>
                                     </div>
-                                    
                                     <div className="flex items-center justify-between gap-4">
-                                      <span className="text-muted-foreground">
-                                        Discount
-                                      </span>
+                                      <span className="text-muted-foreground">Discount</span>
                                       <span className={cn("font-medium", (reg as any).discount_amount != null && (reg as any).discount_amount > 0 ? "text-green-700" : "text-muted-foreground")}>
                                         {(reg as any).discount_amount != null && (reg as any).discount_amount > 0 ? `−${Number((reg as any).discount_amount).toFixed(2)} CHF` : "-"}
                                       </span>
                                     </div>
                                     {(reg as any).total_amount != null && (
                                       <div className="flex items-center justify-between gap-4 border-t border-border/60 pt-1.5 mt-1.5">
-                                        <span className="font-semibold text-foreground">Total Paid</span>
-                                        <span className="font-bold text-primary">
+                                        <span className="font-semibold text-foreground">
+                                          {reg.status === "pending_payment" ? "Amount Due" : "Total"}
+                                        </span>
+                                        <span className={cn(
+                                          "font-bold",
+                                          reg.status === "pending_payment" ? "text-amber-600" : "text-primary"
+                                        )}>
                                           {Number((reg as any).total_amount) === 0
                                             ? "Free"
                                             : `${Number((reg as any).total_amount).toFixed(2)} CHF`}
                                         </span>
+                                      </div>
+                                    )}
+                                    {(reg as any).paid_at && (
+                                      <div className="flex items-center justify-between gap-4">
+                                        <span className="text-muted-foreground">Paid at</span>
+                                        <span className="font-medium text-foreground text-xs">
+                                          {format(new Date((reg as any).paid_at), "dd MMM yyyy, HH:mm")}
+                                        </span>
+                                      </div>
+                                    )}
+                                    {(reg as any).stripe_payment_intent_id && (
+                                      <div className="flex items-center justify-between gap-4 border-t border-border/60 pt-1.5 mt-1.5">
+                                        <span className="text-muted-foreground flex items-center gap-1.5">
+                                          <CreditCard className="h-3 w-3 shrink-0" />
+                                          Payment Intent
+                                        </span>
+                                        <div className="flex items-center gap-1.5">
+                                          <span className="font-mono text-xs text-muted-foreground truncate max-w-[110px]">
+                                            {(reg as any).stripe_payment_intent_id}
+                                          </span>
+                                          <button
+                                            onClick={(e) => { e.stopPropagation(); copyToClipboard((reg as any).stripe_payment_intent_id, reg.id + "_pi"); }}
+                                            className="p-0.5 rounded text-muted-foreground hover:text-foreground transition-colors"
+                                            title="Copy Payment Intent ID"
+                                          >
+                                            {copiedId === reg.id + "_pi"
+                                              ? <Check className="h-3 w-3 text-green-600" />
+                                              : <Copy className="h-3 w-3" />}
+                                          </button>
+                                          <a
+                                            href={`https://dashboard.stripe.com/payments/${(reg as any).stripe_payment_intent_id}`}
+                                            target="_blank"
+                                            rel="noopener noreferrer"
+                                            onClick={(e) => e.stopPropagation()}
+                                            className="p-0.5 rounded text-muted-foreground hover:text-foreground transition-colors"
+                                            title="View in Stripe (refund from here)"
+                                          >
+                                            <ExternalLink className="h-3 w-3" />
+                                          </a>
+                                        </div>
+                                      </div>
+                                    )}
+                                    {(reg as any).stripe_session_id && (
+                                      <div className="flex items-center justify-between gap-4">
+                                        <span className="text-muted-foreground flex items-center gap-1.5">
+                                          <CreditCard className="h-3 w-3 shrink-0 opacity-50" />
+                                          Session
+                                        </span>
+                                        <div className="flex items-center gap-1.5">
+                                          <span className="font-mono text-xs text-muted-foreground truncate max-w-[110px]">
+                                            {(reg as any).stripe_session_id}
+                                          </span>
+                                          <button
+                                            onClick={(e) => { e.stopPropagation(); copyToClipboard((reg as any).stripe_session_id, reg.id + "_session"); }}
+                                            className="p-0.5 rounded text-muted-foreground hover:text-foreground transition-colors"
+                                            title="Copy Session ID"
+                                          >
+                                            {copiedId === reg.id + "_session"
+                                              ? <Check className="h-3 w-3 text-green-600" />
+                                              : <Copy className="h-3 w-3" />}
+                                          </button>
+                                          <a
+                                            href={`https://dashboard.stripe.com/checkout/sessions/${(reg as any).stripe_session_id}`}
+                                            target="_blank"
+                                            rel="noopener noreferrer"
+                                            onClick={(e) => e.stopPropagation()}
+                                            className="p-0.5 rounded text-muted-foreground hover:text-foreground transition-colors"
+                                            title="View Checkout Session in Stripe"
+                                          >
+                                            <ExternalLink className="h-3 w-3" />
+                                          </a>
+                                        </div>
                                       </div>
                                     )}
                                   </div>

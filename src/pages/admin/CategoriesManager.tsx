@@ -10,7 +10,47 @@ import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { toast } from "sonner";
-import { Plus, Pencil, Trash2, ChevronLeft, ChevronRight } from "lucide-react";
+import { Plus, Pencil, Trash2, ChevronLeft, ChevronRight, Info } from "lucide-react";
+
+// Stripe standard pricing for Switzerland (stripe.com/en-ch/pricing)
+const STRIPE_CH_RATE = 0.029;       // 2.9% for Swiss-issued cards
+const STRIPE_INTL_RATE = 0.0325;    // 3.25% for international cards
+const STRIPE_FIXED_FEE = 0.30;      // CHF 0.30 per transaction (both card types)
+
+function calcStripeFee(price: number, rate: number) {
+  if (price <= 0) return { fee: 0, net: 0 };
+  const fee = price * rate + STRIPE_FIXED_FEE;
+  return { fee: Math.round(fee * 100) / 100, net: Math.round((price - fee) * 100) / 100 };
+}
+
+const StripeFeeBreakdown = ({ price }: { price: number }) => {
+  if (!price || price <= 0) return null;
+  const ch = calcStripeFee(price, STRIPE_CH_RATE);
+  const intl = calcStripeFee(price, STRIPE_INTL_RATE);
+  const fmt = (n: number) => `CHF ${n.toFixed(2)}`;
+  return (
+    <div className="rounded-md border border-border/60 bg-muted/40 px-3 py-2.5 space-y-2 text-xs">
+      <div className="flex items-center gap-1.5 text-muted-foreground font-semibold uppercase tracking-wider mb-1">
+        <Info className="h-3 w-3 shrink-0" />
+        Stripe fee estimate
+      </div>
+      <div className="grid grid-cols-[1fr_auto_auto_auto] gap-x-3 gap-y-1 items-center">
+        <span className="text-muted-foreground font-medium">Swiss card (2.9% + 0.30)</span>
+        <span className="text-right text-muted-foreground">−{fmt(ch.fee)}</span>
+        <span className="text-muted-foreground">→</span>
+        <span className="text-right font-semibold text-foreground">{fmt(ch.net)}</span>
+
+        <span className="text-muted-foreground font-medium">Intl card (3.25% + 0.30)</span>
+        <span className="text-right text-muted-foreground">−{fmt(intl.fee)}</span>
+        <span className="text-muted-foreground">→</span>
+        <span className="text-right font-semibold text-foreground">{fmt(intl.net)}</span>
+      </div>
+      <p className="text-[10px] text-muted-foreground/70 pt-0.5">
+        Stripe standard pricing · stripe.com/en-ch/pricing
+      </p>
+    </div>
+  );
+};
 
 const PAGE_SIZE = 20;
 
@@ -273,6 +313,8 @@ const CategoriesManager = () => {
                   />
                 </div>
               </div>
+
+              <StripeFeeBreakdown price={parseFloat(form.registration_fee) || 0} />
 
               <div className="flex items-center gap-2">
                 <Switch

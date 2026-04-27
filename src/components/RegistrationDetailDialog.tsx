@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import {
@@ -17,6 +18,10 @@ import {
   Flag,
   CalendarDays,
   User,
+  CreditCard,
+  ExternalLink,
+  Copy,
+  Check,
 } from "lucide-react";
 import { format } from "date-fns";
 import { cn } from "@/lib/utils";
@@ -27,11 +32,35 @@ interface RegistrationDetailDialogProps {
   onOpenChange: (open: boolean) => void;
 }
 
+const paymentStatusConfig: Record<string, { label: string; className: string }> = {
+  paid: { label: "Paid", className: "bg-green-50 text-green-700" },
+  free: { label: "Free", className: "bg-blue-50 text-blue-700" },
+  confirmed: { label: "Confirmed", className: "bg-green-50 text-green-700" },
+  pending_payment: { label: "Pending Payment", className: "bg-amber-50 text-amber-700" },
+};
+
+const PaymentStatusBadge = ({ status }: { status: string }) => {
+  const config = paymentStatusConfig[status] ?? { label: status, className: "bg-muted text-muted-foreground" };
+  return (
+    <Badge variant="outline" className={cn("text-xs font-medium border-0", config.className)}>
+      {config.label}
+    </Badge>
+  );
+};
+
 const RegistrationDetailDialog = ({
   registrationId,
   open,
   onOpenChange,
 }: RegistrationDetailDialogProps) => {
+  const [copied, setCopied] = useState(false);
+
+  const copySessionId = (id: string) => {
+    navigator.clipboard.writeText(id);
+    setCopied(true);
+    setTimeout(() => setCopied(false), 2000);
+  };
+
   const { data: registration, isLoading } = useQuery({
     queryKey: ["registration_detail", registrationId],
     queryFn: async () => {
@@ -69,16 +98,7 @@ const RegistrationDetailDialog = ({
         <DialogHeader>
           <DialogTitle className="flex items-center gap-3">
             Registration Details
-            <Badge
-              variant="outline"
-              className={cn(
-                "text-xs font-medium border-0",
-                reg.status === "confirmed"
-                  ? "bg-green-50 text-green-700"
-                  : "bg-muted text-muted-foreground"
-              )}
-            >
-            </Badge>
+            <PaymentStatusBadge status={reg.status} />
           </DialogTitle>
         </DialogHeader>
 
@@ -132,38 +152,146 @@ const RegistrationDetailDialog = ({
           )}
 
           {/* Payment Summary */}
-          {(reg.total_amount != null || reg.promo_code_used) && (
-            <div>
-              <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-3 flex items-center gap-1.5">
-                <Tag className="h-3 w-3" />
-                PAYMENT SUMMARY
-              </p>
-              <div className="bg-card rounded-lg border border-border/60 p-5 shadow-sm space-y-3 max-w-md">
-                <div className="flex items-center justify-between">
-                  <span className="text-muted-foreground">Promo Code</span>
-                  <span className="font-mono font-semibold text-xs bg-muted px-3 py-1 rounded">
-                    {reg.promo_code_used ?? "-"}
-                  </span>
+          <div>
+            <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-3 flex items-center gap-1.5">
+              <Tag className="h-3 w-3" />
+              PAYMENT SUMMARY
+            </p>
+            <div className="bg-card rounded-lg border border-border/60 p-5 shadow-sm space-y-0 max-w-lg">
+
+              {/* Amount block */}
+              <div className="flex items-center justify-between pb-4 border-b border-border/60">
+                <div>
+                  <p className="text-xs text-muted-foreground mb-0.5">
+                    {reg.status === "pending_payment" ? "Amount Due" : "Amount Charged"}
+                  </p>
+                  <p className={cn(
+                    "text-2xl font-bold",
+                    reg.status === "pending_payment" ? "text-amber-600" : "text-foreground"
+                  )}>
+                    {reg.total_amount == null
+                      ? "—"
+                      : Number(reg.total_amount) === 0
+                      ? "Free"
+                      : `CHF ${Number(reg.total_amount).toFixed(2)}`}
+                  </p>
+                  {reg.discount_amount != null && Number(reg.discount_amount) > 0 && (
+                    <p className="text-xs text-green-700 mt-0.5">
+                      −CHF {Number(reg.discount_amount).toFixed(2)} discount applied
+                      {reg.promo_code_used && ` (${reg.promo_code_used})`}
+                    </p>
+                  )}
                 </div>
-                <div className="flex items-center justify-between">
-                  <span className="text-muted-foreground">Discount</span>
-                  <span className={cn("font-medium", reg.discount_amount != null && reg.discount_amount > 0 ? "text-green-700" : "text-muted-foreground")}>
-                    {reg.discount_amount != null && reg.discount_amount > 0 ? `−${Number(reg.discount_amount).toFixed(2)} CHF` : "-"}
-                  </span>
-                </div>
-                {reg.total_amount != null && (
-                  <div className="flex items-center justify-between border-t border-border/60 pt-3">
-                    <span className="font-semibold text-foreground">Total Paid</span>
-                    <span className="font-bold text-primary text-lg">
-                      {Number(reg.total_amount) === 0
-                        ? "Free"
-                        : `${Number(reg.total_amount).toFixed(2)} CHF`}
+                <PaymentStatusBadge status={reg.status} />
+              </div>
+
+              {/* Details grid */}
+              <div className="pt-4 space-y-3 text-sm">
+
+                {/* Promo code */}
+                {reg.promo_code_used && (
+                  <div className="flex items-center justify-between">
+                    <span className="text-muted-foreground">Promo Code</span>
+                    <span className="font-mono font-semibold text-xs bg-muted px-3 py-1 rounded tracking-widest">
+                      {reg.promo_code_used}
                     </span>
                   </div>
                 )}
+
+                {/* Paid at */}
+                {(reg as any).paid_at && (
+                  <div className="flex items-center justify-between">
+                    <span className="text-muted-foreground">Payment confirmed</span>
+                    <span className="font-medium text-foreground">
+                      {format(new Date((reg as any).paid_at), "dd MMM yyyy, HH:mm")}
+                    </span>
+                  </div>
+                )}
+
+                {/* Registration created */}
+                <div className="flex items-center justify-between">
+                  <span className="text-muted-foreground">Registration date</span>
+                  <span className="font-medium text-foreground">
+                    {format(new Date(reg.created_at), "dd MMM yyyy, HH:mm")}
+                  </span>
+                </div>
               </div>
+
+              {/* Stripe IDs — for refunds & accounting */}
+              {((reg as any).stripe_payment_intent_id || (reg as any).stripe_session_id) && (
+                <div className="mt-4 pt-4 border-t border-border/60 space-y-3">
+                  <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground flex items-center gap-1.5">
+                    <CreditCard className="h-3 w-3" />
+                    Stripe References
+                  </p>
+
+                  {/* Payment Intent — primary link for refunds */}
+                  {(reg as any).stripe_payment_intent_id && (
+                    <div className="rounded-md bg-muted/50 border border-border/60 px-3 py-2.5">
+                      <div className="flex items-center justify-between gap-3">
+                        <div className="min-w-0">
+                          <p className="text-xs text-muted-foreground mb-0.5">Payment Intent (use this to refund)</p>
+                          <code className="text-xs font-mono text-foreground break-all">
+                            {(reg as any).stripe_payment_intent_id}
+                          </code>
+                        </div>
+                        <div className="flex items-center gap-1 shrink-0">
+                          <button
+                            onClick={() => copySessionId((reg as any).stripe_payment_intent_id)}
+                            className="p-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-muted transition-colors"
+                            title="Copy Payment Intent ID"
+                          >
+                            {copied ? <Check className="h-3.5 w-3.5 text-green-600" /> : <Copy className="h-3.5 w-3.5" />}
+                          </button>
+                          <a
+                            href={`https://dashboard.stripe.com/payments/${(reg as any).stripe_payment_intent_id}`}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="p-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-muted transition-colors"
+                            title="Open in Stripe Dashboard (refund from here)"
+                          >
+                            <ExternalLink className="h-3.5 w-3.5" />
+                          </a>
+                        </div>
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Checkout Session */}
+                  {(reg as any).stripe_session_id && (
+                    <div className="rounded-md bg-muted/50 border border-border/60 px-3 py-2.5">
+                      <div className="flex items-center justify-between gap-3">
+                        <div className="min-w-0">
+                          <p className="text-xs text-muted-foreground mb-0.5">Checkout Session</p>
+                          <code className="text-xs font-mono text-foreground break-all">
+                            {(reg as any).stripe_session_id}
+                          </code>
+                        </div>
+                        <div className="flex items-center gap-1 shrink-0">
+                          <button
+                            onClick={() => copySessionId((reg as any).stripe_session_id)}
+                            className="p-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-muted transition-colors"
+                            title="Copy Session ID"
+                          >
+                            {copied ? <Check className="h-3.5 w-3.5 text-green-600" /> : <Copy className="h-3.5 w-3.5" />}
+                          </button>
+                          <a
+                            href={`https://dashboard.stripe.com/checkout/sessions/${(reg as any).stripe_session_id}`}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="p-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-muted transition-colors"
+                            title="View Checkout Session in Stripe"
+                          >
+                            <ExternalLink className="h-3.5 w-3.5" />
+                          </a>
+                        </div>
+                      </div>
+                    </div>
+                  )}
+                </div>
+              )}
             </div>
-          )}
+          </div>
 
           {/* Participants */}
           <div>

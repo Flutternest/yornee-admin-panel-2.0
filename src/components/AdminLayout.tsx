@@ -10,6 +10,7 @@ import {
   LogOut,
   CalendarDays,
   Tag,
+  Star,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Sheet, SheetContent } from "@/components/ui/sheet";
@@ -38,6 +39,7 @@ const contentNavItems: NavItemProps[] = [
   { to: "/admin/home-carousel", icon: Images, label: "Home Carousel" },
   { to: "/admin/about-carousel", icon: ImageIcon, label: "About Carousel" },
   { to: "/admin/products", icon: ShoppingBag, label: "Products" },
+  { to: "/admin/sponsors", icon: Star, label: "Sponsors" },
 ];
 
 function SidebarNavItem({ to, icon: Icon, label, end, onClick }: NavItemProps) {

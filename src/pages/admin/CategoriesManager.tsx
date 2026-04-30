@@ -92,6 +92,27 @@ const toDatetimeLocal = (value: string | null | undefined) => {
   return dateToDatetimeLocal(d);
 };
 
+type ParticipantAggregateRow = {
+  race_category_id: string;
+  registration_id: string;
+  race_categories: { registration_fee: number | null } | null;
+  registrations: { total_amount: number | null } | null;
+};
+
+type CategoryRow = {
+  id: string;
+  name_fr: string;
+  name_en: string;
+  description_fr: string | null;
+  description_en: string | null;
+  start_time: string | null;
+  max_participants: number | null;
+  registration_fee: number | null;
+  is_active: boolean;
+  event_id: string;
+  events: { name_en: string | null; name_fr: string | null } | null;
+};
+
 const CategoriesManager = () => {
   const queryClient = useQueryClient();
   const [dialogOpen, setDialogOpen] = useState(false);
@@ -122,7 +143,7 @@ const CategoriesManager = () => {
         .order("name_en")
         .range(from, to);
       if (error) throw error;
-      return data;
+      return (data ?? []) as CategoryRow[];
     },
   });
 
@@ -135,6 +156,49 @@ const CategoriesManager = () => {
         .order("event_date", { ascending: false });
       if (error) throw error;
       return data;
+    },
+  });
+
+  const { data: categoryTotals } = useQuery({
+    queryKey: ["race_categories_aggregates"],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("registration_participants")
+        .select("race_category_id, registration_id, race_categories(registration_fee), registrations(total_amount)");
+      if (error) throw error;
+
+      const rows = (data ?? []) as ParticipantAggregateRow[];
+      const byRegistration: Record<string, ParticipantAggregateRow[]> = {};
+
+      for (const row of rows) {
+        if (!byRegistration[row.registration_id]) byRegistration[row.registration_id] = [];
+        byRegistration[row.registration_id].push(row);
+      }
+
+      const totals: Record<string, { totalParticipants: number; totalAmount: number }> = {};
+
+      for (const registrationRows of Object.values(byRegistration)) {
+        const registrationTotal = Number(registrationRows[0]?.registrations?.total_amount ?? 0);
+        const grossTotal = registrationRows.reduce(
+          (sum, row) => sum + Number(row.race_categories?.registration_fee ?? 0),
+          0
+        );
+        const fallbackShare = registrationRows.length > 0 ? registrationTotal / registrationRows.length : 0;
+
+        for (const row of registrationRows) {
+          const categoryId = row.race_category_id;
+          const categoryFee = Number(row.race_categories?.registration_fee ?? 0);
+          const receivedAmount = grossTotal > 0
+            ? registrationTotal * (categoryFee / grossTotal)
+            : fallbackShare;
+
+          if (!totals[categoryId]) totals[categoryId] = { totalParticipants: 0, totalAmount: 0 };
+          totals[categoryId].totalParticipants += 1;
+          totals[categoryId].totalAmount += receivedAmount;
+        }
+      }
+
+      return totals;
     },
   });
 
@@ -193,14 +257,14 @@ const CategoriesManager = () => {
     setDialogOpen(true);
   };
 
-  const openEdit = (c: NonNullable<typeof categories>[number]) => {
+  const openEdit = (c: CategoryRow) => {
     setEditingId(c.id);
     setForm({
       name_fr: c.name_fr,
       name_en: c.name_en,
       description_fr: c.description_fr || "",
       description_en: c.description_en || "",
-      start_time: toDatetimeLocal((c as any).start_time),
+      start_time: toDatetimeLocal(c.start_time),
       max_participants: c.max_participants?.toString() || "",
       registration_fee: c.registration_fee?.toString() || "0",
       is_active: c.is_active,
@@ -349,59 +413,76 @@ const CategoriesManager = () => {
                 <TableHead>Start Time</TableHead>
                 <TableHead>Max Participants</TableHead>
                 <TableHead>Fee (CHF)</TableHead>
+                <TableHead className="w-36 text-center">Participants</TableHead>
+                <TableHead className="w-40 text-right">Total Amount</TableHead>
                 <TableHead>Status</TableHead>
                 <TableHead>Actions</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
-              {categories?.map((c) => (
-                <TableRow key={c.id}>
-                  <TableCell className="text-sm text-muted-foreground">
-                    {(c as any).events?.name_en ?? "—"}
-                  </TableCell>
-                  <TableCell className="font-medium">{c.name_en}</TableCell>
-                  <TableCell>{c.name_fr}</TableCell>
-                  <TableCell className="font-mono text-sm">
-                    {(c as any).start_time
-                      ? new Date((c as any).start_time).toLocaleTimeString("en-US", {
-                          hour: "numeric",
-                          minute: "2-digit",
-                          hour12: true,
-                        })
-                      : "—"}
-                  </TableCell>
-                  <TableCell>{c.max_participants ?? "—"}</TableCell>
-                  <TableCell>{c.registration_fee ?? 0}</TableCell>
-                  <TableCell>
-                    <span
-                      className={`text-xs px-2 py-1 rounded-full ${
-                        c.is_active
-                          ? "bg-accent text-accent-foreground"
-                          : "bg-muted text-muted-foreground"
-                      }`}
-                    >
-                      {c.is_active ? "Active" : "Inactive"}
-                    </span>
-                  </TableCell>
-                  <TableCell>
-                    <div className="flex gap-2">
-                      <Button variant="outline" size="sm" onClick={() => openEdit(c)}>
-                        <Pencil className="h-3 w-3" />
-                      </Button>
-                      <Button
-                        variant="destructive"
-                        size="sm"
-                        onClick={() => deleteMutation.mutate(c.id)}
+              {categories?.map((c) => {
+                const totals = categoryTotals?.[c.id] ?? { totalParticipants: 0, totalAmount: 0 };
+                return (
+                  <TableRow key={c.id}>
+                    <TableCell className="text-sm text-muted-foreground">
+                      {c.events?.name_en ?? "—"}
+                    </TableCell>
+                    <TableCell className="font-medium">{c.name_en}</TableCell>
+                    <TableCell>{c.name_fr}</TableCell>
+                    <TableCell className="font-mono text-sm">
+                      {c.start_time
+                        ? new Date(c.start_time).toLocaleTimeString("en-US", {
+                            hour: "numeric",
+                            minute: "2-digit",
+                            hour12: true,
+                          })
+                        : "—"}
+                    </TableCell>
+                    <TableCell>{c.max_participants ?? "—"}</TableCell>
+                    <TableCell>{c.registration_fee ?? 0}</TableCell>
+                    <TableCell className="text-center">
+                      <span className="inline-flex items-center justify-center h-6 min-w-8 px-2 rounded-full bg-primary/10 text-primary text-xs font-bold tabular-nums">
+                        {totals.totalParticipants}
+                      </span>
+                    </TableCell>
+                    <TableCell className="text-right text-sm font-medium text-foreground tabular-nums">
+                      {totals.totalAmount === 0 ? (
+                        <span className="text-muted-foreground italic text-xs">Free</span>
+                      ) : (
+                        `${totals.totalAmount.toFixed(2)} CHF`
+                      )}
+                    </TableCell>
+                    <TableCell>
+                      <span
+                        className={`text-xs px-2 py-1 rounded-full ${
+                          c.is_active
+                            ? "bg-accent text-accent-foreground"
+                            : "bg-muted text-muted-foreground"
+                        }`}
                       >
-                        <Trash2 className="h-3 w-3" />
-                      </Button>
-                    </div>
-                  </TableCell>
-                </TableRow>
-              ))}
+                        {c.is_active ? "Active" : "Inactive"}
+                      </span>
+                    </TableCell>
+                    <TableCell>
+                      <div className="flex gap-2">
+                        <Button variant="outline" size="sm" onClick={() => openEdit(c)}>
+                          <Pencil className="h-3 w-3" />
+                        </Button>
+                        <Button
+                          variant="destructive"
+                          size="sm"
+                          onClick={() => deleteMutation.mutate(c.id)}
+                        >
+                          <Trash2 className="h-3 w-3" />
+                        </Button>
+                      </div>
+                    </TableCell>
+                  </TableRow>
+                );
+              })}
               {categories?.length === 0 && (
                 <TableRow>
-                  <TableCell colSpan={8} className="text-center text-muted-foreground py-10">
+                  <TableCell colSpan={10} className="text-center text-muted-foreground py-10">
                     No categories yet. Create an event first, then add categories to it.
                   </TableCell>
                 </TableRow>

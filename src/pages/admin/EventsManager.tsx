@@ -23,6 +23,8 @@ interface EventForm {
   description_en: string;
   disclaimer_fr: string;
   disclaimer_en: string;
+  bib_top_color: string;
+  bib_bottom_color: string;
 }
 
 const emptyForm: EventForm = {
@@ -36,6 +38,8 @@ const emptyForm: EventForm = {
   description_en: "",
   disclaimer_fr: "",
   disclaimer_en: "",
+  bib_top_color: "#1E90FF",
+  bib_bottom_color: "#FF13B7",
 };
 
 const EventsManager = () => {
@@ -98,6 +102,8 @@ const EventsManager = () => {
         description_en: form.description_en.trim() || null,
         disclaimer_fr: form.disclaimer_fr.trim() || null,
         disclaimer_en: form.disclaimer_en.trim() || null,
+        bib_top_color: form.bib_top_color || "#1E90FF",
+        bib_bottom_color: form.bib_bottom_color || "#FF13B7",
       };
 
       if (editingId) {
@@ -167,6 +173,8 @@ const EventsManager = () => {
       description_en: ev.description_en ?? "",
       disclaimer_fr: ev.disclaimer_fr ?? "",
       disclaimer_en: ev.disclaimer_en ?? "",
+      bib_top_color: (ev as Record<string, unknown>).bib_top_color as string ?? "#1E90FF",
+      bib_bottom_color: (ev as Record<string, unknown>).bib_bottom_color as string ?? "#FF13B7",
     });
     setDialogOpen(true);
   };
@@ -287,6 +295,60 @@ const EventsManager = () => {
                     rows={3}
                     onChange={(e) => setForm({ ...form, disclaimer_en: e.target.value })}
                   />
+                </div>
+              </div>
+
+              {/* BIB Colors */}
+              <div className="space-y-3">
+                <div>
+                  <p className="text-sm font-semibold text-foreground">BIB PDF Strip Colors</p>
+                  <p className="text-xs text-muted-foreground mt-0.5">
+                    Colors for the top (logo) and bottom (name) strips on the participant BIB PDF.
+                  </p>
+                </div>
+                <div className="grid grid-cols-2 gap-4">
+                  <div className="space-y-1.5">
+                    <Label>Top Strip Color</Label>
+                    <div className="flex items-center gap-2">
+                      <input
+                        type="color"
+                        value={form.bib_top_color}
+                        onChange={(e) => setForm({ ...form, bib_top_color: e.target.value })}
+                        className="h-9 w-12 cursor-pointer rounded border border-input bg-background p-0.5"
+                      />
+                      <Input
+                        value={form.bib_top_color}
+                        placeholder="#1E90FF"
+                        maxLength={7}
+                        onChange={(e) => setForm({ ...form, bib_top_color: e.target.value })}
+                        className="font-mono uppercase"
+                      />
+                    </div>
+                  </div>
+                  <div className="space-y-1.5">
+                    <Label>Bottom Strip Color</Label>
+                    <div className="flex items-center gap-2">
+                      <input
+                        type="color"
+                        value={form.bib_bottom_color}
+                        onChange={(e) => setForm({ ...form, bib_bottom_color: e.target.value })}
+                        className="h-9 w-12 cursor-pointer rounded border border-input bg-background p-0.5"
+                      />
+                      <Input
+                        value={form.bib_bottom_color}
+                        placeholder="#FF13B7"
+                        maxLength={7}
+                        onChange={(e) => setForm({ ...form, bib_bottom_color: e.target.value })}
+                        className="font-mono uppercase"
+                      />
+                    </div>
+                  </div>
+                </div>
+                {/* Preview */}
+                <div className="rounded-md overflow-hidden border border-border h-10 flex">
+                  <div className="flex-1" style={{ background: form.bib_top_color }} />
+                  <div className="flex-[3] bg-white flex items-center justify-center text-xs text-muted-foreground">preview</div>
+                  <div className="flex-1" style={{ background: form.bib_bottom_color }} />
                 </div>
               </div>
 

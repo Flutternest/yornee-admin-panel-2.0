@@ -11,6 +11,7 @@ type ParticipantRow = {
   first_name: string;
   last_name: string;
   race_categories?: { name_en: string | null } | null;
+  bib_number: string;
   registrations?: {
     id: string;
     event_id: string;
@@ -45,6 +46,7 @@ const ParticipantsManager = () => {
           first_name,
           last_name,
           race_categories(name_en),
+          bib_number,
           registrations!inner(
             id,
             event_id,
@@ -138,7 +140,9 @@ const ParticipantsManager = () => {
                       <TableCell className="font-mono text-xs text-muted-foreground">
                         {regId ?? "—"}
                       </TableCell>
-                      <TableCell className="text-center text-muted-foreground">—</TableCell>
+                      <TableCell className="text-center text-muted-foreground">
+                        {p.bib_number ?? "—"}
+                      </TableCell>
                     </TableRow>
                   );
                 })}

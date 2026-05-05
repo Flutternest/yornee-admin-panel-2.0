@@ -36,8 +36,32 @@ const emptyForm: EventForm = {
   image_url: "",
   description_fr: "",
   description_en: "",
-  disclaimer_fr: "",
-  disclaimer_en: "",
+  disclaimer_fr: `📩 Votre dossard vous sera envoyé directement sur votre adresse email après l'inscription.
+
+🖨️ Merci d'imprimer votre dossard et de l'apporter avec vous le jour de l'événement.
+
+📌 Des épingles de sûreté seront distribuées lors de l'événement.
+
+⏰ Veuillez arriver 30 minutes avant l'heure de départ de votre catégorie.
+
+🎟️ Le billet n'est pas remboursable sauf en cas d'annulation de la course.
+
+⚠️ Nous déclinons toute responsabilité en cas d'accident ou de vol lors de nos événements.
+
+🏆 Remise des prix sur le podium à 13h30.`,
+  disclaimer_en: `📩 Your race bib will be sent directly to your email address after registration.
+
+🖨️ Please print your race bib and bring it with you on the day of the event.
+
+📌 Safety pins will be distributed at the event.
+
+⏰ Please arrive 30 minutes before your category's start time.
+
+🎟️ Tickets are non-refundable except in the event of race cancellation.
+
+⚠️ We are not responsible for any accidents or thefts that may occur during our events.
+
+🏆 Awards ceremony on the podium at 1:30 PM.`,
   bib_top_color: "#1E90FF",
   bib_bottom_color: "#FF13B7",
 };

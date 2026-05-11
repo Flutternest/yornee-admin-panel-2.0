@@ -436,7 +436,7 @@ const EventsManager = () => {
                     </TableCell>
                     <TableCell className="text-right text-sm font-medium text-foreground tabular-nums">
                       {totals.totalAmount === 0 ? (
-                        <span className="text-muted-foreground italic text-xs">Free</span>
+                        <span className="text-muted-foreground italic text-xs">No collection yet</span>
                       ) : (
                         `${totals.totalAmount.toFixed(2)} CHF`
                       )}

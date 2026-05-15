@@ -237,6 +237,8 @@ export type Database = {
       registration_participants: {
         Row: {
           address: string | null
+          bib_number: number | null
+          confirmation_email_sent_at: string | null
           country: string
           created_at: string
           date_of_birth: string
@@ -253,6 +255,8 @@ export type Database = {
         }
         Insert: {
           address?: string | null
+          bib_number?: number | null
+          confirmation_email_sent_at?: string | null
           country?: string
           created_at?: string
           date_of_birth: string
@@ -269,6 +273,8 @@ export type Database = {
         }
         Update: {
           address?: string | null
+          bib_number?: number | null
+          confirmation_email_sent_at?: string | null
           country?: string
           created_at?: string
           date_of_birth?: string

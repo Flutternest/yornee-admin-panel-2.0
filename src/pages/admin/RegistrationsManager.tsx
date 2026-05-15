@@ -222,10 +222,13 @@ const RegistrationsManager = () => {
       const { data: reg, error: regErr } = await supabase
         .from("registrations")
         .insert({
-          contact_email: contactEmail,
+          contact_email: contactEmail.trim().toLowerCase(),
           contact_phone: combinePhoneNumber(contactPhoneCountry, contactPhone) || null,
           total_participants: participants.length,
           event_id: selectedEventId,
+          // Admin-created registrations are considered manually completed:
+          // we assign BIB numbers + send confirmation emails immediately.
+          status: "confirmed",
         })
         .select()
         .single();
@@ -235,7 +238,7 @@ const RegistrationsManager = () => {
         registration_id: reg.id,
         first_name: p.first_name,
         last_name: p.last_name,
-        email: p.email,
+        email: p.email.trim().toLowerCase(),
         date_of_birth: p.date_of_birth,
         phone: combinePhoneNumber(p.phone_country, p.phone) || null,
         address: p.address || null,
@@ -248,6 +251,18 @@ const RegistrationsManager = () => {
 
       const { error: partErr } = await supabase.from("registration_participants").insert(parts);
       if (partErr) throw partErr;
+
+      // Assign BIB numbers and send participant confirmation emails.
+      // This mirrors the public flow completion step (free registrations) and the
+      // paid flow step (Stripe webhook) which both invoke `send-confirmation-email`.
+      try {
+        const { error: emailErr } = await supabase.functions.invoke("send-confirmation-email", {
+          body: { registrationId: reg.id },
+        });
+        if (emailErr) console.error("send-confirmation-email failed:", emailErr);
+      } catch (e) {
+        console.error("Failed to invoke send-confirmation-email:", e);
+      }
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["registrations"] });
@@ -918,9 +933,14 @@ const RegistrationsManager = () => {
                                         )}
                                       </div>
                                       <div className="grid grid-cols-2 gap-x-4 gap-y-1.5 text-xs">
-                                        <div className="flex items-center gap-1.5 text-muted-foreground">
+                                        <div className="flex items-center gap-1.5 text-muted-foreground col-span-2">
                                           <Mail className="h-3 w-3 shrink-0" />
                                           <span className="truncate">{p.email}</span>
+                                          {p.confirmation_email_sent_at ? (
+                                            <span className="text-green-700 font-medium shrink-0">· Sent</span>
+                                          ) : (
+                                            <span className="text-amber-700 font-medium shrink-0">· Not sent</span>
+                                          )}
                                         </div>
                                         {p.phone && (
                                           <div className="flex items-center gap-1.5 text-muted-foreground">

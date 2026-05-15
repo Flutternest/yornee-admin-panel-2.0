@@ -80,16 +80,34 @@ const emptyForm: CategoryForm = {
 
 const pad2 = (n: number) => n.toString().padStart(2, "0");
 
-const dateToDatetimeLocal = (d: Date) => {
-  return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}T${pad2(d.getHours())}:${pad2(d.getMinutes())}`;
+/** Show stored category start as local HH:mm for <input type="time"> */
+const isoToTimeInput = (iso: string | null | undefined) => {
+  if (!iso) return "";
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return "";
+  return `${pad2(d.getHours())}:${pad2(d.getMinutes())}`;
 };
 
-const toDatetimeLocal = (value: string | null | undefined) => {
-  if (!value) return "";
-  // DB stores TIMESTAMPTZ; convert to the user's local time for <input type="datetime-local">.
-  const d = new Date(value);
-  if (Number.isNaN(d.getTime())) return "";
-  return dateToDatetimeLocal(d);
+/** Combine calendar date from the event with admin-chosen wall-clock time (browser local). */
+const combineEventDateAndTime = (
+  eventDate: string | null | undefined,
+  timeHHMM: string,
+): string | null => {
+  const t = timeHHMM.trim();
+  if (!t) return null;
+  const datePart = !eventDate
+    ? null
+    : eventDate.includes("T")
+      ? eventDate.split("T")[0]!
+      : eventDate.slice(0, 10);
+  if (!datePart) return null;
+  const [hs, ms] = t.split(":");
+  const h = parseInt(hs ?? "0", 10);
+  const m = parseInt(ms ?? "0", 10);
+  if (Number.isNaN(h) || Number.isNaN(m)) return null;
+  const d = new Date(`${datePart}T${pad2(h)}:${pad2(m)}:00`);
+  if (Number.isNaN(d.getTime())) return null;
+  return d.toISOString();
 };
 
 type ParticipantAggregateRow = {
@@ -119,29 +137,31 @@ const CategoriesManager = () => {
   const [editingId, setEditingId] = useState<string | null>(null);
   const [form, setForm] = useState<CategoryForm>(emptyForm);
   const [page, setPage] = useState(0);
+  const [filterEventId, setFilterEventId] = useState<string>("all");
 
   // Total count for pagination label
   const { data: totalCount } = useQuery({
-    queryKey: ["race_categories_count"],
+    queryKey: ["race_categories_count", filterEventId],
     queryFn: async () => {
-      const { count, error } = await supabase
-        .from("race_categories")
-        .select("*", { count: "exact", head: true });
+      let q = supabase.from("race_categories").select("*", { count: "exact", head: true });
+      if (filterEventId !== "all") q = q.eq("event_id", filterEventId);
+      const { count, error } = await q;
       if (error) throw error;
       return count ?? 0;
     },
   });
 
   const { data: categories, isLoading } = useQuery({
-    queryKey: ["race_categories", page],
+    queryKey: ["race_categories", page, filterEventId],
     queryFn: async () => {
       const from = page * PAGE_SIZE;
       const to = from + PAGE_SIZE - 1;
-      const { data, error } = await supabase
+      let q = supabase
         .from("race_categories")
         .select("*, events(name_en, name_fr)")
-        .order("name_en")
-        .range(from, to);
+        .order("name_en");
+      if (filterEventId !== "all") q = q.eq("event_id", filterEventId);
+      const { data, error } = await q.range(from, to);
       if (error) throw error;
       return (data ?? []) as CategoryRow[];
     },
@@ -152,7 +172,7 @@ const CategoriesManager = () => {
     queryFn: async () => {
       const { data, error } = await supabase
         .from("events")
-        .select("id, name_en, name_fr")
+        .select("id, name_en, name_fr, event_date")
         .order("event_date", { ascending: false });
       if (error) throw error;
       return data;
@@ -207,12 +227,20 @@ const CategoriesManager = () => {
       if (!form.event_id) throw new Error("Please select an event.");
       if (!form.name_fr.trim() || !form.name_en.trim()) throw new Error("Both names are required.");
 
+      const selectedEvent = events?.find((e) => e.id === form.event_id);
+      const startIso = form.start_time.trim()
+        ? combineEventDateAndTime(selectedEvent?.event_date ?? null, form.start_time)
+        : null;
+      if (form.start_time.trim() && !startIso) {
+        throw new Error("This event has no date — set the event date first, or clear start time.");
+      }
+
       const payload = {
         name_fr: form.name_fr.trim(),
         name_en: form.name_en.trim(),
         description_fr: form.description_fr || null,
         description_en: form.description_en || null,
-        start_time: form.start_time ? new Date(form.start_time).toISOString() : null,
+        start_time: startIso,
         max_participants: form.max_participants ? parseInt(form.max_participants) : null,
         registration_fee: form.registration_fee ? parseFloat(form.registration_fee) : 0,
         is_active: form.is_active,
@@ -264,7 +292,7 @@ const CategoriesManager = () => {
       name_en: c.name_en,
       description_fr: c.description_fr || "",
       description_en: c.description_en || "",
-      start_time: toDatetimeLocal(c.start_time),
+      start_time: isoToTimeInput(c.start_time),
       max_participants: c.max_participants?.toString() || "",
       registration_fee: c.registration_fee?.toString() || "0",
       is_active: c.is_active,
@@ -278,13 +306,33 @@ const CategoriesManager = () => {
 
   return (
     <div>
-      <div className="flex items-center justify-between mb-6">
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between mb-6">
         <div>
           <h1 className="text-3xl font-bold text-foreground">Race Categories</h1>
           <p className="text-sm text-muted-foreground mt-0.5">
             {total} categor{total !== 1 ? "ies" : "y"}
           </p>
         </div>
+        <div className="flex flex-wrap items-center gap-3">
+          <Select
+            value={filterEventId}
+            onValueChange={(v) => {
+              setFilterEventId(v);
+              setPage(0);
+            }}
+          >
+            <SelectTrigger className="w-[220px]">
+              <SelectValue placeholder="Filter by event" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">All events</SelectItem>
+              {events?.map((ev) => (
+                <SelectItem key={ev.id} value={ev.id}>
+                  {ev.name_fr || ev.name_en}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
         <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
           <DialogTrigger asChild>
             <Button onClick={openCreate}>
@@ -310,7 +358,7 @@ const CategoriesManager = () => {
                   <SelectContent>
                     {events?.map((ev) => (
                       <SelectItem key={ev.id} value={ev.id}>
-                        {ev.name_en}
+                        {ev.name_fr || ev.name_en}
                       </SelectItem>
                     ))}
                   </SelectContent>
@@ -350,12 +398,15 @@ const CategoriesManager = () => {
               </div>
 
               <div className="space-y-1.5">
-                <Label>Start Time</Label>
+                <Label>Start time (same day as the event)</Label>
                 <Input
-                  type="datetime-local"
+                  type="time"
                   value={form.start_time}
                   onChange={(e) => setForm({ ...form, start_time: e.target.value })}
                 />
+                <p className="text-[11px] text-muted-foreground">
+                  Only the clock time is stored; the calendar date comes from the event.
+                </p>
               </div>
 
               <div className="grid grid-cols-2 gap-4">
@@ -398,6 +449,7 @@ const CategoriesManager = () => {
             </div>
           </DialogContent>
         </Dialog>
+        </div>
       </div>
 
       {isLoading ? (
@@ -425,7 +477,7 @@ const CategoriesManager = () => {
                 return (
                   <TableRow key={c.id}>
                     <TableCell className="text-sm text-muted-foreground">
-                      {c.events?.name_en ?? "—"}
+                      {c.events?.name_fr ?? c.events?.name_en ?? "—"}
                     </TableCell>
                     <TableCell className="font-medium">{c.name_en}</TableCell>
                     <TableCell>{c.name_fr}</TableCell>

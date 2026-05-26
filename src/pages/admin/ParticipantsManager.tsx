@@ -92,7 +92,7 @@ const ParticipantsManager = () => {
       if (Number.isNaN(ba) && Number.isNaN(bb)) return 0;
       if (Number.isNaN(ba)) return 1;
       if (Number.isNaN(bb)) return -1;
-      return ba - bb;
+      return bb - ba; // descending: highest BIB first
     });
     return list;
   }, [participants, filterEventId]);

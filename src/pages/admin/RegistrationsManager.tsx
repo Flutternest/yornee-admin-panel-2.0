@@ -31,10 +31,18 @@ import {
   CreditCard,
   Clock,
   TrendingUp,
+  Download,
+  Loader2,
 } from "lucide-react";
 import { format } from "date-fns";
 import { cn } from "@/lib/utils";
 import { combinePhoneNumber, getCountryName, getCountryOptions } from "@/lib/countryData";
+import {
+  downloadRegistrationsCsv,
+  fetchRegistrationsForExport,
+  registrationsToCsv,
+  slugify,
+} from "@/lib/exportRegistrationsCsv";
 
 const PAGE_SIZE = 20;
 
@@ -96,6 +104,7 @@ const RegistrationsManager = () => {
   const [page, setPage] = useState(0);
   const [filterStatus, setFilterStatus] = useState<string>("all");
   const [copiedId, setCopiedId] = useState<string | null>(null);
+  const [exporting, setExporting] = useState(false);
 
   // ── Queries ─────────────────────────────────────────────────────
   const { data: events } = useQuery({
@@ -319,6 +328,41 @@ const RegistrationsManager = () => {
     setTimeout(() => setCopiedId(null), 2000);
   };
 
+  const handleExportCsv = async () => {
+    if (filterEventId === "all") {
+      toast.error("Select an event to export registrations.");
+      return;
+    }
+
+    const event = events?.find((ev) => ev.id === filterEventId);
+    const eventLabel = event?.name_en ?? event?.name_fr ?? "event";
+
+    setExporting(true);
+    try {
+      const rows = await fetchRegistrationsForExport(filterEventId);
+      if (rows.length === 0) {
+        toast.error("No registrations found for this event.");
+        return;
+      }
+
+      const participantCount = rows.reduce(
+        (sum, r) => sum + (r.registration_participants?.length ?? 0),
+        0,
+      );
+      const csv = registrationsToCsv(rows);
+      const dateStamp = format(new Date(), "yyyy-MM-dd");
+      downloadRegistrationsCsv(`registrations-${slugify(eventLabel)}-${dateStamp}.csv`, csv);
+      toast.success(
+        `Exported ${rows.length} registration${rows.length !== 1 ? "s" : ""} (${participantCount} participant${participantCount !== 1 ? "s" : ""}).`,
+      );
+    } catch (e) {
+      const message = e instanceof Error ? e.message : "Export failed";
+      toast.error(message);
+    } finally {
+      setExporting(false);
+    }
+  };
+
   // ── Render ───────────────────────────────────────────────────────
   return (
     <div className="space-y-6">
@@ -348,6 +392,25 @@ const RegistrationsManager = () => {
               ))}
             </SelectContent>
           </Select>
+
+          <Button
+            variant="outline"
+            className="shrink-0"
+            disabled={filterEventId === "all" || exporting}
+            onClick={handleExportCsv}
+            title={
+              filterEventId === "all"
+                ? "Select an event to export"
+                : "Download all registrations for this event as CSV"
+            }
+          >
+            {exporting ? (
+              <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+            ) : (
+              <Download className="h-4 w-4 mr-2" />
+            )}
+            Export CSV
+          </Button>
 
           {/* Payment status filter */}
           <Select value={filterStatus} onValueChange={handleStatusFilterChange}>

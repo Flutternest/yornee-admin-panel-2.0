@@ -198,10 +198,10 @@ const RegistrationsManager = () => {
       if (!selectedEventId) return [];
       const { data, error } = await supabase
         .from("race_categories")
-        .select("id, name_en")
+        .select("id, name_fr")
         .eq("event_id", selectedEventId)
         .eq("is_active", true)
-        .order("name_en");
+        .order("name_fr");
       if (error) throw error;
       return data;
     },
@@ -566,7 +566,7 @@ const RegistrationsManager = () => {
                           <SelectContent>
                             {dialogCategories?.map((c) => (
                               <SelectItem key={c.id} value={c.id}>
-                                {c.name_en}
+                                {c.name_fr}
                               </SelectItem>
                             ))}
                           </SelectContent>

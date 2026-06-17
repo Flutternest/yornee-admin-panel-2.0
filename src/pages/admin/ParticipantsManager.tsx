@@ -10,6 +10,7 @@ import {
   downloadParticipantBibPdf,
   resendParticipantConfirmationEmail,
 } from "@/lib/participantActions";
+import { COMPLETED_REGISTRATION_STATUSES } from "@/lib/registrationStatus";
 
 type ParticipantRow = {
   id: string;
@@ -60,10 +61,12 @@ const ParticipantsManager = () => {
           registrations!inner(
             id,
             event_id,
+            status,
             events(name_en, name_fr)
           )
         `,
         )
+        .in("registrations.status", [...COMPLETED_REGISTRATION_STATUSES])
         .order("created_at", { ascending: false });
 
       if (error) throw error;
@@ -170,8 +173,8 @@ const ParticipantsManager = () => {
           <p className="text-sm font-medium text-muted-foreground">No participants yet</p>
           <p className="text-xs text-muted-foreground/60 mt-1">
             {filterEventId !== "all"
-              ? "No participants for this event."
-              : "Participants appear here after registrations are created."}
+              ? "No completed participants for this event."
+              : "Only confirmed registrations appear here."}
           </p>
         </div>
       ) : (

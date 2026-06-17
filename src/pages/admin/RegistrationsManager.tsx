@@ -75,10 +75,8 @@ const emptyParticipant = (): ParticipantForm => ({
 });
 
 const paymentStatusConfig: Record<string, { label: string; className: string }> = {
-  paid: { label: "Paid", className: "bg-green-50 text-green-700" },
-  free: { label: "Free", className: "bg-blue-50 text-blue-700" },
   confirmed: { label: "Confirmed", className: "bg-green-50 text-green-700" },
-  pending_payment: { label: "Pending Payment", className: "bg-amber-50 text-amber-700" },
+  pending: { label: "Pending", className: "bg-amber-50 text-amber-700" },
 };
 
 const PaymentStatusBadge = ({ status }: { status: string }) => {
@@ -102,7 +100,7 @@ const RegistrationsManager = () => {
   const [participants, setParticipants] = useState<ParticipantForm[]>([emptyParticipant()]);
   const [expandedId, setExpandedId] = useState<string | null>(null);
   const [page, setPage] = useState(0);
-  const [filterStatus, setFilterStatus] = useState<string>("all");
+  const [filterStatus, setFilterStatus] = useState<string>("confirmed");
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [exporting, setExporting] = useState(false);
 
@@ -150,10 +148,10 @@ const RegistrationsManager = () => {
       if (error) throw error;
       const rows = data ?? [];
       const collected = rows
-        .filter((r) => r.status === "paid" || r.status === "confirmed" || r.status === "free")
+        .filter((r) => r.status === "confirmed")
         .reduce((sum, r) => sum + (Number(r.total_amount) || 0), 0);
       const pending = rows
-        .filter((r) => r.status === "pending_payment")
+        .filter((r) => r.status === "pending")
         .reduce((sum, r) => sum + (Number(r.total_amount) || 0), 0);
       return { collected, pending };
     },
@@ -262,8 +260,8 @@ const RegistrationsManager = () => {
       if (partErr) throw partErr;
 
       // Assign BIB numbers and send participant confirmation emails.
-      // This mirrors the public flow completion step (free registrations) and the
-      // paid flow step (Stripe webhook) which both invoke `send-confirmation-email`.
+      // This mirrors the public flow completion step (website) and the Stripe webhook
+      // which both invoke `send-confirmation-email`.
       try {
         const { error: emailErr } = await supabase.functions.invoke("send-confirmation-email", {
           body: { registrationId: reg.id },
@@ -419,10 +417,8 @@ const RegistrationsManager = () => {
             </SelectTrigger>
             <SelectContent>
               <SelectItem value="all">All Statuses</SelectItem>
-              <SelectItem value="paid">Paid</SelectItem>
-              <SelectItem value="free">Free</SelectItem>
               <SelectItem value="confirmed">Confirmed</SelectItem>
-              <SelectItem value="pending_payment">Pending Payment</SelectItem>
+              <SelectItem value="pending">Pending</SelectItem>
             </SelectContent>
           </Select>
 
@@ -881,15 +877,13 @@ const RegistrationsManager = () => {
                                     {(reg as any).total_amount != null && (
                                       <div className="flex items-center justify-between gap-4 border-t border-border/60 pt-1.5 mt-1.5">
                                         <span className="font-semibold text-foreground">
-                                          {reg.status === "pending_payment" ? "Amount Due" : "Total"}
+                                          {reg.status === "pending" ? "Amount Due" : "Total"}
                                         </span>
                                         <span className={cn(
                                           "font-bold",
-                                          reg.status === "pending_payment" ? "text-amber-600" : "text-primary"
+                                          reg.status === "pending" ? "text-amber-600" : "text-primary"
                                         )}>
-                                          {Number((reg as any).total_amount) === 0
-                                            ? "Free"
-                                            : `${Number((reg as any).total_amount).toFixed(2)} CHF`}
+                                          {`${Number((reg as any).total_amount).toFixed(2)} CHF`}
                                         </span>
                                       </div>
                                     )}
@@ -1160,9 +1154,7 @@ const RegistrationsManager = () => {
                               <div className="flex items-center justify-between gap-2 border-t border-border/60 pt-1.5 mt-1">
                                 <span className="font-semibold text-foreground">Total Paid</span>
                                 <span className="font-bold text-primary">
-                                  {Number((reg as any).total_amount) === 0
-                                    ? "Free"
-                                    : `${Number((reg as any).total_amount).toFixed(2)} CHF`}
+                                  {`${Number((reg as any).total_amount).toFixed(2)} CHF`}
                                 </span>
                               </div>
                             )}

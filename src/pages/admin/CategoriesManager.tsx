@@ -11,6 +11,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { toast } from "sonner";
 import { Plus, Pencil, Trash2, ChevronLeft, ChevronRight, Info } from "lucide-react";
+import { COMPLETED_REGISTRATION_STATUSES } from "@/lib/registrationStatus";
 
 // Stripe standard pricing for Switzerland (stripe.com/en-ch/pricing)
 const STRIPE_CH_RATE = 0.029;       // 2.9% for Swiss-issued cards
@@ -184,7 +185,10 @@ const CategoriesManager = () => {
     queryFn: async () => {
       const { data, error } = await supabase
         .from("registration_participants")
-        .select("race_category_id, registration_id, race_categories(registration_fee), registrations(total_amount)");
+        .select(
+          "race_category_id, registration_id, race_categories(registration_fee), registrations!inner(total_amount, status)",
+        )
+        .in("registrations.status", [...COMPLETED_REGISTRATION_STATUSES]);
       if (error) throw error;
 
       const rows = (data ?? []) as ParticipantAggregateRow[];

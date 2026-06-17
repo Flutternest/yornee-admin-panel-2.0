@@ -41,10 +41,8 @@ interface RegistrationDetailDialogProps {
 }
 
 const paymentStatusConfig: Record<string, { label: string; className: string }> = {
-  paid: { label: "Paid", className: "bg-green-50 text-green-700" },
-  free: { label: "Free", className: "bg-blue-50 text-blue-700" },
   confirmed: { label: "Confirmed", className: "bg-green-50 text-green-700" },
-  pending_payment: { label: "Pending Payment", className: "bg-amber-50 text-amber-700" },
+  pending: { label: "Pending", className: "bg-amber-50 text-amber-700" },
 };
 
 const PaymentStatusBadge = ({ status }: { status: string }) => {
@@ -205,12 +203,12 @@ const RegistrationDetailDialog = ({
                 <div className="flex items-center justify-between pb-4 border-b border-border/60">
                   <div>
                     <p className="text-xs text-muted-foreground mb-0.5">
-                      {reg.status === "pending_payment" ? "Amount Due" : "Amount Charged"}
+                      {reg.status === "pending" ? "Amount Due" : "Amount Charged"}
                     </p>
                     <p
                       className={cn(
                         "text-2xl font-bold",
-                        reg.status === "pending_payment" ? "text-amber-600" : "text-foreground",
+                        reg.status === "pending" ? "text-amber-600" : "text-foreground",
                       )}
                     >
                       {reg.total_amount == null

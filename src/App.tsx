@@ -19,6 +19,7 @@ import EventsManager from "./pages/admin/EventsManager";
 import PromoCodesManager from "./pages/admin/PromoCodesManager";
 import ParticipantsManager from "./pages/admin/ParticipantsManager";
 import SponsorsManager from "./pages/admin/SponsorsManager";
+import ChangePassword from "./pages/admin/ChangePassword";
 
 const queryClient = new QueryClient();
 
@@ -45,6 +46,7 @@ const App = () => (
                 <Route path="events" element={<EventsManager />} />
                 <Route path="promo-codes" element={<PromoCodesManager />} />
                 <Route path="sponsors" element={<SponsorsManager />} />
+                <Route path="change-password" element={<ChangePassword />} />
               </Route>
             </Route>
             {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}

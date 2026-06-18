@@ -11,6 +11,7 @@ import {
   CalendarDays,
   Tag,
   Star,
+  KeyRound,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Sheet, SheetContent } from "@/components/ui/sheet";
@@ -40,6 +41,10 @@ const contentNavItems: NavItemProps[] = [
   { to: "/admin/about-carousel", icon: ImageIcon, label: "About Carousel" },
   { to: "/admin/products", icon: ShoppingBag, label: "Products" },
   { to: "/admin/sponsors", icon: Star, label: "Sponsors" },
+];
+
+const accountNavItems: NavItemProps[] = [
+  { to: "/admin/change-password", icon: KeyRound, label: "Change Password" },
 ];
 
 function SidebarNavItem({ to, icon: Icon, label, end, onClick }: NavItemProps) {
@@ -107,6 +112,19 @@ function SidebarContent({ onNavClick }: { onNavClick?: () => void }) {
             ))}
           </div>
         </div>
+
+        <div className="border-t border-[hsl(var(--sidebar-border))] opacity-60" />
+
+        <div>
+          <p className="px-3 mb-1.5 text-[10px] font-semibold uppercase tracking-widest text-[hsl(var(--sidebar-foreground))] opacity-50 select-none">
+            Account
+          </p>
+          <div className="space-y-0.5">
+            {accountNavItems.map((item) => (
+              <SidebarNavItem key={item.to} {...item} onClick={onNavClick} />
+            ))}
+          </div>
+        </div>
       </nav>
 
       {/* Footer */}
@@ -123,7 +141,7 @@ function TopBar({ onMenuClick }: { onMenuClick: () => void }) {
   const location = useLocation();
   const { signOut, user } = useAuth();
 
-  const allItems = [...registrationNavItems, ...contentNavItems];
+  const allItems = [...registrationNavItems, ...contentNavItems, ...accountNavItems];
   const current = allItems.find((item) =>
     item.end
       ? location.pathname === item.to
@@ -156,6 +174,18 @@ function TopBar({ onMenuClick }: { onMenuClick: () => void }) {
             {user.email}
           </span>
         )}
+        <Button
+          variant="ghost"
+          size="sm"
+          className="h-8 gap-1.5 text-muted-foreground hover:text-foreground"
+          asChild
+          title="Change password"
+        >
+          <NavLink to="/admin/change-password">
+            <KeyRound className="h-4 w-4" />
+            <span className="hidden sm:inline text-xs">Change Password</span>
+          </NavLink>
+        </Button>
         <Button
           variant="ghost"
           size="sm"

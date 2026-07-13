@@ -11,6 +11,7 @@ import { toast } from "sonner";
 import { Plus, Pencil, Trash2, CalendarDays, Globe, EyeOff } from "lucide-react";
 import { format } from "date-fns";
 import ImageUpload from "@/components/ImageUpload";
+import { COMPLETED_REGISTRATION_STATUSES } from "@/lib/registrationStatus";
 
 interface EventForm {
   name_fr: string;
@@ -89,7 +90,9 @@ const EventsManager = () => {
     queryFn: async () => {
       const { data, error } = await supabase
         .from("registrations")
-        .select("event_id, total_participants, total_amount");
+        .select("event_id, total_participants, total_amount")
+        .in("status", [...COMPLETED_REGISTRATION_STATUSES])
+        .limit(5000);
       if (error) throw error;
 
       const totals: Record<
@@ -100,8 +103,8 @@ const EventsManager = () => {
       for (const r of data ?? []) {
         const eventId = r.event_id;
         if (!totals[eventId]) totals[eventId] = { totalParticipants: 0, totalAmount: 0 };
-        totals[eventId].totalParticipants += r.total_participants ?? 0;
-        totals[eventId].totalAmount += r.total_amount ?? 0;
+        totals[eventId].totalParticipants += Number(r.total_participants) || 0;
+        totals[eventId].totalAmount += Number(r.total_amount) || 0;
       }
 
       return totals;

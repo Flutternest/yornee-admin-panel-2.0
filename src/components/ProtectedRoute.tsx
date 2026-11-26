@@ -2,14 +2,8 @@ import { Navigate, Outlet } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
 import { Loader2 } from "lucide-react";
 
-/**
- * Wraps routes that require an authenticated session.
- * - While session is loading, show a full-screen spinner.
- * - If no session, redirect to /login (preserving the intended destination).
- * - If authenticated, render the nested route.
- */
 export default function ProtectedRoute() {
-  const { session, loading } = useAuth();
+  const { isAuthenticated, loading } = useAuth();
 
   if (loading) {
     return (
@@ -19,7 +13,7 @@ export default function ProtectedRoute() {
     );
   }
 
-  if (!session) {
+  if (!isAuthenticated) {
     return <Navigate to="/login" replace />;
   }
 

@@ -1,112 +1,58 @@
 import { useQuery } from "@tanstack/react-query";
-import { supabase } from "@/integrations/supabase/client";
-import { Card, CardContent } from "@/components/ui/card";
-import { Images, ShoppingBag, Trophy, Users, ArrowRight } from "lucide-react";
 import { Link } from "react-router-dom";
-import { cn } from "@/lib/utils";
+import { Shield, Users, MapPin } from "lucide-react";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { PageHeader, QueryState } from "@/components/admin/PageHeader";
+import { getDashboardStats } from "@/lib/admin-api";
+import { ApiError } from "@/lib/api";
 
-const stats = [
-  {
-    label: "Registrations",
-    icon: Users,
-    to: "/admin/registrations",
-    queryKey: "registrationCount",
-    table: "registrations" as const,
-    accent: "text-primary bg-primary/10",
-    priority: true,
-  },
-  {
-    label: "Race Categories",
-    icon: Trophy,
-    to: "/admin/categories",
-    queryKey: "categoryCount",
-    table: "race_categories" as const,
-    accent: "text-primary bg-primary/10",
-  },
-  {
-    label: "Products",
-    icon: ShoppingBag,
-    to: "/admin/products",
-    queryKey: "productCount",
-    table: "products" as const,
-    accent: "text-secondary bg-secondary/10",
-  },
-  {
-    label: "Event Photos",
-    icon: Images,
-    to: "/admin/home-carousel",
-    queryKey: "photoCount",
-    table: "event_photos" as const,
-    accent: "text-secondary bg-secondary/10",
-  },
+const statCards = [
+  { key: "totalUsers" as const, label: "Total users", icon: Users, href: "/admin/users" },
+  { key: "totalTrips" as const, label: "Total groups", icon: MapPin, href: "/admin/trips" },
+  { key: "totalAdmins" as const, label: "Admin users", icon: Shield, href: "/admin/users" },
 ];
 
-function StatCard({
-  label,
-  icon: Icon,
-  to,
-  count,
-  accent,
-}: {
-  label: string;
-  icon: React.ElementType;
-  to: string;
-  count: number | undefined;
-  accent: string;
-}) {
-  return (
-    <Link to={to} className="block group">
-      <Card className="border border-border shadow-card hover:shadow-card-hover transition-shadow duration-200">
-        <CardContent className="p-5">
-          <div className="flex items-center justify-between mb-4">
-            <div className={cn("flex items-center justify-center h-10 w-10 rounded-xl", accent)}>
-              <Icon className="h-5 w-5" />
-            </div>
-            <ArrowRight className="h-4 w-4 text-muted-foreground/40 group-hover:text-muted-foreground transition-colors" />
-          </div>
-          <p className="text-3xl font-bold text-foreground tabular-nums">
-            {count ?? <span className="text-muted-foreground">—</span>}
-          </p>
-          <p className="text-sm text-muted-foreground mt-1">{label}</p>
-        </CardContent>
-      </Card>
-    </Link>
-  );
-}
-
 const Dashboard = () => {
-  const queries = stats.map((s) =>
-    // eslint-disable-next-line react-hooks/rules-of-hooks
-    useQuery({
-      queryKey: [s.queryKey],
-      queryFn: async () => {
-        const { count } = await supabase
-          .from(s.table)
-          .select("*", { count: "exact", head: true });
-        return count ?? 0;
-      },
-    })
-  );
+  const { data, isLoading, error } = useQuery({
+    queryKey: ["admin", "dashboard-stats"],
+    queryFn: getDashboardStats,
+  });
+
+  const errorMessage =
+    error instanceof ApiError ? error.message : error ? "Failed to load dashboard stats." : null;
 
   return (
     <div className="space-y-8">
-      <div>
-        <h1 className="text-2xl font-bold text-foreground">Dashboard</h1>
-        <p className="text-sm text-muted-foreground mt-0.5">Overview of your marathon platform</p>
-      </div>
+      <PageHeader
+        title="Dashboard"
+        description="Overview of your Yornee admin panel"
+      />
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
-        {stats.map((stat, i) => (
-          <StatCard
-            key={stat.label}
-            label={stat.label}
-            icon={stat.icon}
-            to={stat.to}
-            count={queries[i].data}
-            accent={stat.accent}
-          />
-        ))}
-      </div>
+      <QueryState loading={isLoading} error={errorMessage}>
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+          {statCards.map((card) => (
+            <Link key={card.key} to={card.href}>
+              <Card className="border border-border bg-card shadow-panel dark:shadow-none hover:border-primary/30 transition-colors h-full">
+                <CardHeader className="pb-2">
+                  <div className="flex items-center justify-between">
+                    <CardTitle className="text-sm font-medium text-muted-foreground">
+                      {card.label}
+                    </CardTitle>
+                    <div className="flex items-center justify-center h-9 w-9 rounded-lg bg-accent text-accent-foreground">
+                      <card.icon className="h-4 w-4" />
+                    </div>
+                  </div>
+                </CardHeader>
+                <CardContent>
+                  <p className="text-3xl font-bold text-foreground">
+                    {data?.[card.key]?.toLocaleString() ?? "—"}
+                  </p>
+                </CardContent>
+              </Card>
+            </Link>
+          ))}
+        </div>
+      </QueryState>
     </div>
   );
 };

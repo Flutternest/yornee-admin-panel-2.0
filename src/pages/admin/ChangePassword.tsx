@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { supabase } from "@/integrations/supabase/client";
+import { changePassword } from "@/lib/auth";
+import { ApiError } from "@/lib/api";
 import { useAuth } from "@/contexts/AuthContext";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -18,11 +19,6 @@ export default function ChangePassword() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
 
-    if (!user?.email) {
-      toast.error("You must be signed in to change your password.");
-      return;
-    }
-
     if (newPassword.length < 8) {
       toast.error("New password must be at least 8 characters.");
       return;
@@ -40,31 +36,19 @@ export default function ChangePassword() {
 
     setLoading(true);
 
-    const { error: verifyError } = await supabase.auth.signInWithPassword({
-      email: user.email,
-      password: currentPassword,
-    });
-
-    if (verifyError) {
-      toast.error("Current password is incorrect.");
-      setLoading(false);
-      return;
-    }
-
-    const { error: updateError } = await supabase.auth.updateUser({
-      password: newPassword,
-    });
-
-    if (updateError) {
-      toast.error(updateError.message);
-    } else {
+    try {
+      await changePassword({ currentPassword, newPassword });
       toast.success("Password updated successfully.");
       setCurrentPassword("");
       setNewPassword("");
       setConfirmPassword("");
+    } catch (error) {
+      const message =
+        error instanceof ApiError ? error.message : "Failed to update password.";
+      toast.error(message);
+    } finally {
+      setLoading(false);
     }
-
-    setLoading(false);
   };
 
   return (

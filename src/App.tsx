@@ -3,6 +3,7 @@ import { BrowserRouter, Route, Routes } from "react-router-dom";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
+import { ThemeProvider } from "@/components/ThemeProvider";
 import { AuthProvider } from "@/contexts/AuthContext";
 import ProtectedRoute from "@/components/ProtectedRoute";
 import Index from "./pages/Index.tsx";
@@ -10,52 +11,59 @@ import NotFound from "./pages/NotFound.tsx";
 import Login from "./pages/Login";
 import AdminLayout from "./components/AdminLayout";
 import Dashboard from "./pages/admin/Dashboard";
-import HomeCarousel from "./pages/admin/HomeCarousel";
-import AboutCarousel from "./pages/admin/AboutCarousel";
-import ProductsManager from "./pages/admin/ProductsManager";
-import CategoriesManager from "./pages/admin/CategoriesManager";
-import RegistrationsManager from "./pages/admin/RegistrationsManager";
-import EventsManager from "./pages/admin/EventsManager";
-import PromoCodesManager from "./pages/admin/PromoCodesManager";
-import ParticipantsManager from "./pages/admin/ParticipantsManager";
-import SponsorsManager from "./pages/admin/SponsorsManager";
+import Users from "./pages/admin/Users";
+import Trips from "./pages/admin/Trips";
+import TripDetail from "./pages/admin/TripDetail";
+import TripOverviewTab from "./pages/admin/trip/TripOverviewTab";
+import TripMessagesTab from "./pages/admin/trip/TripMessagesTab";
+import TripItineraryTab from "./pages/admin/trip/TripItineraryTab";
+import TripExpensesTab from "./pages/admin/trip/TripExpensesTab";
+import TripTravelTab from "./pages/admin/trip/TripTravelTab";
+import TripBookingsTab from "./pages/admin/trip/TripBookingsTab";
+import AiResponseDetail from "./pages/admin/AiResponseDetail";
+import Bookings from "./pages/admin/Bookings";
+import ApiExplorer from "./pages/admin/ApiExplorer";
 import ChangePassword from "./pages/admin/ChangePassword";
 
 const queryClient = new QueryClient();
 
 const App = () => (
-  <QueryClientProvider client={queryClient}>
-    <TooltipProvider>
-      <Toaster />
-      <Sonner />
-      <BrowserRouter>
-        <AuthProvider>
-          <Routes>
-            <Route path="/" element={<Index />} />
-            <Route path="/login" element={<Login />} />
-            {/* All /admin routes are protected */}
-            <Route element={<ProtectedRoute />}>
-              <Route path="/admin" element={<AdminLayout />}>
-                <Route index element={<Dashboard />} />
-                <Route path="home-carousel" element={<HomeCarousel />} />
-                <Route path="about-carousel" element={<AboutCarousel />} />
-                <Route path="products" element={<ProductsManager />} />
-                <Route path="categories" element={<CategoriesManager />} />
-                <Route path="registrations" element={<RegistrationsManager />} />
-                <Route path="participants" element={<ParticipantsManager />} />
-                <Route path="events" element={<EventsManager />} />
-                <Route path="promo-codes" element={<PromoCodesManager />} />
-                <Route path="sponsors" element={<SponsorsManager />} />
-                <Route path="change-password" element={<ChangePassword />} />
+  <ThemeProvider attribute="class" defaultTheme="light" enableSystem storageKey="yornee-admin-theme">
+    <QueryClientProvider client={queryClient}>
+      <TooltipProvider>
+        <Toaster />
+        <Sonner />
+        <BrowserRouter>
+          <AuthProvider>
+            <Routes>
+              <Route path="/" element={<Index />} />
+              <Route path="/login" element={<Login />} />
+              <Route element={<ProtectedRoute />}>
+                <Route path="/admin" element={<AdminLayout />}>
+                  <Route index element={<Dashboard />} />
+                  <Route path="users" element={<Users />} />
+                  <Route path="trips" element={<Trips />} />
+                  <Route path="trips/:id/ai-responses/:responseId" element={<AiResponseDetail />} />
+                  <Route path="trips/:id" element={<TripDetail />}>
+                    <Route index element={<TripOverviewTab />} />
+                    <Route path="messages" element={<TripMessagesTab />} />
+                    <Route path="itinerary" element={<TripItineraryTab />} />
+                    <Route path="expenses" element={<TripExpensesTab />} />
+                    <Route path="travel" element={<TripTravelTab />} />
+                    <Route path="bookings" element={<TripBookingsTab />} />
+                  </Route>
+                  <Route path="bookings" element={<Bookings />} />
+                  <Route path="api-explorer" element={<ApiExplorer />} />
+                  <Route path="change-password" element={<ChangePassword />} />
+                </Route>
               </Route>
-            </Route>
-            {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
-            <Route path="*" element={<NotFound />} />
-          </Routes>
-        </AuthProvider>
-      </BrowserRouter>
-    </TooltipProvider>
-  </QueryClientProvider>
+              <Route path="*" element={<NotFound />} />
+            </Routes>
+          </AuthProvider>
+        </BrowserRouter>
+      </TooltipProvider>
+    </QueryClientProvider>
+  </ThemeProvider>
 );
 
 export default App;

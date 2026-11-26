@@ -57,6 +57,20 @@ export default {
           border: "hsl(var(--sidebar-border))",
           ring: "hsl(var(--sidebar-ring))",
         },
+        yornee: {
+          primary: "#144CE1",
+          "primary-light": "#4472EE",
+          "primary-dark": "#0F39A9",
+          "primary-container": "#B4C7F8",
+          page: "#EFF3F7",
+          tint: "#DBEAFE",
+          "tint-light": "#ECF3F8",
+          border: "#D6D6D6",
+          muted: "#6B6B6B",
+          subtle: "#6C7278",
+          "brand-dark": "#0B1829",
+          surface: "#051338",
+        },
       },
       borderRadius: {
         lg: "var(--radius)",
@@ -84,6 +98,10 @@ export default {
       animation: {
         "accordion-down": "accordion-down 0.2s ease-out",
         "accordion-up": "accordion-up 0.2s ease-out",
+      },
+      boxShadow: {
+        panel: "0 1px 3px 0 rgb(0 0 0 / 0.06), 0 1px 2px -1px rgb(0 0 0 / 0.06)",
+        "panel-lg": "0 4px 16px -4px rgb(0 0 0 / 0.08), 0 2px 6px -2px rgb(0 0 0 / 0.04)",
       },
     },
   },

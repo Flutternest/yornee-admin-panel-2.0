@@ -1,41 +1,77 @@
 import { createContext, useContext, useEffect, useState, ReactNode } from "react";
-import { Session, User } from "@supabase/supabase-js";
-import { supabase } from "@/integrations/supabase/client";
+import type { User } from "@/types/auth";
+import { isAuthEnabled } from "@/config/env";
+import { onSessionInvalidated } from "@/lib/session";
+import * as authApi from "@/lib/auth";
 
 interface AuthContextValue {
-  session: Session | null;
   user: User | null;
+  isAuthenticated: boolean;
   loading: boolean;
+  signIn: () => void;
   signOut: () => Promise<void>;
+  refreshUser: () => Promise<void>;
 }
 
 const AuthContext = createContext<AuthContextValue | undefined>(undefined);
 
 export function AuthProvider({ children }: { children: ReactNode }) {
-  const [session, setSession] = useState<Session | null>(null);
-  const [loading, setLoading] = useState(true);
+  const [user, setUser] = useState<User | null>(null);
+  const [uiLoggedIn, setUiLoggedIn] = useState(false);
+  const [loading, setLoading] = useState(isAuthEnabled);
+
+  const refreshUser = async () => {
+    if (!isAuthEnabled) return;
+    const currentUser = await authApi.fetchCurrentUser();
+    setUser(currentUser);
+  };
 
   useEffect(() => {
-    // Get the current session on mount
-    supabase.auth.getSession().then(({ data: { session } }) => {
-      setSession(session);
+    if (!isAuthEnabled) {
+      setLoading(false);
+      return;
+    }
+
+    authApi.restoreSession().then((currentUser) => {
+      setUser(currentUser);
       setLoading(false);
     });
-
-    // Listen for auth state changes
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
-      setSession(session);
-    });
-
-    return () => subscription.unsubscribe();
   }, []);
 
+  useEffect(() => {
+    if (!isAuthEnabled) return;
+
+    return onSessionInvalidated(() => {
+      setUser(null);
+    });
+  }, []);
+
+  const signIn = () => {
+    if (!isAuthEnabled) {
+      setUiLoggedIn(true);
+    }
+  };
+
   const signOut = async () => {
-    await supabase.auth.signOut();
+    if (isAuthEnabled) {
+      await authApi.logout();
+      setUser(null);
+      return;
+    }
+    setUiLoggedIn(false);
   };
 
   return (
-    <AuthContext.Provider value={{ session, user: session?.user ?? null, loading, signOut }}>
+    <AuthContext.Provider
+      value={{
+        user,
+        isAuthenticated: isAuthEnabled ? !!user : uiLoggedIn,
+        loading,
+        signIn,
+        signOut,
+        refreshUser,
+      }}
+    >
       {children}
     </AuthContext.Provider>
   );

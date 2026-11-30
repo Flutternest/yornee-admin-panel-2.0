@@ -1,5 +1,5 @@
 import { Outlet, NavLink, useLocation, useNavigate } from "react-router-dom";
-import { Menu, LogOut, KeyRound, MapPin } from "lucide-react";
+import { Menu, LogOut, KeyRound, MapPin, Ticket } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Sheet, SheetContent } from "@/components/ui/sheet";
 import { Button } from "@/components/ui/button";
@@ -71,6 +71,9 @@ function SidebarContent({ onNavClick }: { onNavClick?: () => void }) {
 }
 
 function getPageTitle(pathname: string) {
+  if (/^\/admin\/bookings\/(flight|hotel)\//.test(pathname)) {
+    return { icon: Ticket, label: "Booking" };
+  }
   if (/^\/admin\/trips\/[^/]+\/ai-responses\//.test(pathname)) {
     return { icon: MapPin, label: "AI Response" };
   }

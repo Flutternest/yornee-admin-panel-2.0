@@ -341,6 +341,147 @@ export interface AdminBooking {
   total?: unknown;
 }
 
+export interface AdminBookingCharge {
+  id: string;
+  operationId: string;
+  amount: number | null;
+  currency: string | null;
+  status: string;
+  notes: string | null;
+  stripePaymentId?: string | null;
+  stripeRefundId?: string | null;
+  createdAt: string | null;
+  updatedAt: string | null;
+}
+
+export interface AdminBookingOperation {
+  id: string;
+  type: string;
+  status: string;
+  provider: string | null;
+  actorUserId: string;
+  actorName: string | null;
+  actorSource: string;
+  currency: string | null;
+  paidAmount: number | null;
+  feeAmount: number | null;
+  refundAmount: number | null;
+  certainty: string | null;
+  priceBefore: number | null;
+  priceAfter: number | null;
+  priceDelta: number | null;
+  checkInBefore: string | null;
+  checkOutBefore: string | null;
+  checkInAfter: string | null;
+  checkOutAfter: string | null;
+  providerBookingReference: string | null;
+  providerCancellationReference: string | null;
+  expectedFeeAmount: number | null;
+  feeDriftDetected: boolean;
+  errorCode: string | null;
+  errorMessage: string | null;
+  parentQuoteId: string | null;
+  createdAt: string | null;
+  completedAt: string | null;
+}
+
+export interface AdminBookingExpenseLink {
+  id: string;
+  title: string;
+  category: string;
+  status: string;
+  source: string;
+  expenseDate: string;
+  amount: number | null;
+  currency: string | null;
+  updatedAt: string | null;
+}
+
+export interface AdminBookingDetail {
+  type: BookingType;
+  id: string;
+  tripId: string;
+  tripName: string;
+  userId: string;
+  userName: string | null;
+  userEmail: string | null;
+  status: string;
+  provider: string | null;
+  bookingReference: string | null;
+  createdAt: string;
+  updatedAt: string;
+  summary: {
+    hotelCode?: number;
+    hotelName?: string | null;
+    city?: string | null;
+    address?: string | null;
+    checkIn?: string | null;
+    checkOut?: string | null;
+    adults?: number;
+    children?: number;
+    childrenAges?: number[];
+    rooms?: number;
+    roomName?: string | null;
+    boardName?: string | null;
+    holderName?: string | null;
+    providerStatus?: string | null;
+    cancelledAt?: string | null;
+    cancellationFeeAmount?: number | null;
+    cancellationRefundAmount?: number | null;
+    cancellationRefundCurrency?: string | null;
+    quote?: {
+      selectedOptionId?: string | null;
+      checkrateAt?: string | null;
+      storedOptionCount?: number;
+      hasCheckrateSnapshot?: boolean;
+    };
+    journeyType?: string | null;
+    origin?: string | null;
+    destination?: string | null;
+    route?: string | null;
+    departureDate?: string | null;
+    returnDate?: string | null;
+    infants?: number;
+    cabinClass?: string | null;
+    airlineName?: string | null;
+    pnr?: string | null;
+    ticketNumbers?: string[];
+    ticketTimeLimit?: string | null;
+    fareValidatedAt?: string | null;
+    fareType?: string | null;
+    validatingAirline?: string | null;
+  };
+  money: {
+    currency?: string | null;
+    customerTotal?: number | null;
+    providerSettlement?: number | null;
+    providerSettlementCurrency?: string | null;
+    chargesCollected?: number | null;
+    chargesPending?: number | null;
+    refundsPending?: number | null;
+    refundsCompleted?: number | null;
+    ledgerStarted?: boolean;
+    lines?: Array<{ label?: string; amount?: unknown }>;
+  };
+  charges: AdminBookingCharge[];
+  refunds: AdminBookingCharge[];
+  operations: AdminBookingOperation[];
+  expenses: AdminBookingExpenseLink[];
+  passengers: Array<{
+    name?: string | null;
+    type?: string | null;
+    room?: string | null;
+    dateOfBirth?: string | null;
+    gender?: string | null;
+    nationality?: string | null;
+    passportNumber?: string | null;
+    passportExpiry?: string | null;
+    issueCountry?: string | null;
+    ticketNumber?: string | null;
+  }>;
+  providerPayload: unknown;
+}
+
 export interface ListBookingsParams {
   page?: number;
   pageSize?: number;

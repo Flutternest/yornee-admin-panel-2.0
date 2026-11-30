@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { Search } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
@@ -59,6 +59,7 @@ function bookingAmount(booking: AdminBooking) {
 }
 
 export function BookingsView({ tripId }: { tripId?: string }) {
+  const navigate = useNavigate();
   const [page, setPage] = useState(1);
   const [type, setType] = useState<BookingTypeFilter>("all");
   const [status, setStatus] = useState<string>("all");
@@ -187,7 +188,11 @@ export function BookingsView({ tripId }: { tripId?: string }) {
             </TableHeader>
             <TableBody>
               {data?.data.map((booking) => (
-                <TableRow key={`${booking.type}-${booking.id}`}>
+                <TableRow
+                  key={`${booking.type}-${booking.id}`}
+                  className="cursor-pointer"
+                  onClick={() => navigate(`/admin/bookings/${booking.type}/${booking.id}`)}
+                >
                   <TableCell>
                     <Badge variant="outline" className="capitalize border-0 bg-muted">
                       {booking.type}
@@ -198,6 +203,7 @@ export function BookingsView({ tripId }: { tripId?: string }) {
                       <Link
                         to={`/admin/trips/${booking.tripId}/bookings`}
                         className="font-medium text-primary hover:underline"
+                        onClick={(event) => event.stopPropagation()}
                       >
                         {displayValue(booking.tripName)}
                       </Link>

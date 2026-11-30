@@ -3,7 +3,7 @@
  * @see yornee-2.0/lib/env/env.dart
  */
 
-export type AppFlavor = "staging" | "prod";
+export type AppFlavor = "staging" | "prod" | "dev";
 
 const FLAVOR_URLS: Record<AppFlavor, { apiBaseUrl: string; websocketBaseUrl: string }> = {
   staging: {
@@ -14,11 +14,14 @@ const FLAVOR_URLS: Record<AppFlavor, { apiBaseUrl: string; websocketBaseUrl: str
     apiBaseUrl: "https://api.yornee.com/api/v1",
     websocketBaseUrl: "https://api.yornee.com",
   },
+  dev: {
+    apiBaseUrl: "http://localhost:3009/api/v1",
+    websocketBaseUrl: "http://localhost:3009",
+  }
 };
 
 function resolveFlavor(): AppFlavor {
-  const raw = import.meta.env.VITE_APP_FLAVOR?.trim().toLowerCase();
-  return raw === "prod" ? "prod" : "staging";
+  return import.meta.env.VITE_APP_FLAVOR?.trim().toLowerCase() as AppFlavor;
 }
 
 function stripTrailingSlash(url: string): string {

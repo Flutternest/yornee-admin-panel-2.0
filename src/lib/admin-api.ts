@@ -3,6 +3,7 @@ import type {
   AdminAiResponseDetail,
   AdminAiResponseListItem,
   AdminBooking,
+  AdminBookingDetail,
   AdminExpense,
   AdminItineraryDay,
   AdminTripDetail,
@@ -196,6 +197,10 @@ export async function listBookings(params: ListBookingsParams = {}) {
       pageSize
     );
   }
+}
+
+export async function getBooking(type: string, id: string) {
+  return apiRequest<AdminBookingDetail>(`/admin/bookings/${type}/${id}`);
 }
 
 export function removeTripMember(tripId: string, userId: string) {

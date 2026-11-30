@@ -22,6 +22,7 @@ import TripTravelTab from "./pages/admin/trip/TripTravelTab";
 import TripBookingsTab from "./pages/admin/trip/TripBookingsTab";
 import AiResponseDetail from "./pages/admin/AiResponseDetail";
 import Bookings from "./pages/admin/Bookings";
+import BookingDetail from "./pages/admin/BookingDetail";
 import ApiExplorer from "./pages/admin/ApiExplorer";
 import ChangePassword from "./pages/admin/ChangePassword";
 
@@ -53,6 +54,7 @@ const App = () => (
                     <Route path="bookings" element={<TripBookingsTab />} />
                   </Route>
                   <Route path="bookings" element={<Bookings />} />
+                  <Route path="bookings/:type/:id" element={<BookingDetail />} />
                   <Route path="api-explorer" element={<ApiExplorer />} />
                   <Route path="change-password" element={<ChangePassword />} />
                 </Route>

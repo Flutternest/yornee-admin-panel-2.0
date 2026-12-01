@@ -374,8 +374,12 @@ export interface AdminBookingOperation {
   checkOutBefore: string | null;
   checkInAfter: string | null;
   checkOutAfter: string | null;
+  path?: string | null;
+  ptrUniqueId?: string | null;
   providerBookingReference: string | null;
   providerCancellationReference: string | null;
+  requestPayload?: unknown;
+  providerResponse?: unknown;
   expectedFeeAmount: number | null;
   feeDriftDetected: boolean;
   errorCode: string | null;
@@ -450,6 +454,8 @@ export interface AdminBookingDetail {
     fareValidatedAt?: string | null;
     fareType?: string | null;
     validatingAirline?: string | null;
+    activePtrId?: string | null;
+    ticketed?: boolean;
   };
   money: {
     currency?: string | null;
@@ -505,6 +511,14 @@ export const BOOKING_STATUSES: BookingStatus[] = [
   "rate_selected",
   "confirming",
   "confirmed",
+  "held",
+  "ticketing",
+  "ticketing_failed",
+  "cancelling",
+  "changing",
+  "changing_dates",
+  "expired",
+  "refunded",
   "failed",
   "cancelled",
 ];

@@ -24,6 +24,7 @@ import { getBooking } from "@/lib/admin-api";
 import { ApiError } from "@/lib/api";
 import { displayValue, formatDate, formatDateTime, formatMoney, titleCase } from "@/lib/format";
 import type { AdminBookingDetail, AdminBookingOperation } from "@/types/admin";
+import { FlightServicingActions } from "@/pages/admin/FlightServicingActions";
 
 const OPERATION_LABELS: Record<string, string> = {
   book: "Booking",
@@ -31,6 +32,9 @@ const OPERATION_LABELS: Record<string, string> = {
   cancel: "Cancellation",
   change_dates_preview: "Date-change quote",
   change_dates: "Date change",
+  reissue_preview: "Flight-change quote",
+  reissue: "Flight change",
+  ptr_status: "Airline status check",
 };
 
 const CHARGE_STATUS: Record<string, string> = {
@@ -102,6 +106,7 @@ function BookingBody({ booking }: { booking: AdminBookingDetail }) {
         />
         <div className="flex flex-wrap items-center gap-2">
           <BookingStatusBadge status={booking.status} />
+          {booking.type === "flight" && <FlightServicingActions booking={booking} />}
           <Button variant="outline" size="sm" className="gap-2" asChild>
             <Link to={`/admin/trips/${booking.tripId}/bookings`}>
               Open group
@@ -134,29 +139,35 @@ function BookingBody({ booking }: { booking: AdminBookingDetail }) {
 
       <MoneySection booking={booking} currency={currency} />
 
-      {booking.type === "hotel" && (
-        <>
-          <LedgerTable
-            title="Payments collected"
-            empty="No charge rows for this booking."
-            note={
-              booking.status === "confirmed" && booking.money.ledgerStarted === false
-                ? "This stay was confirmed before charges were written to the ledger."
-                : null
-            }
-            rows={booking.charges}
-            statusLabels={CHARGE_STATUS}
-          />
-          <LedgerTable
-            title="Refunds"
-            empty="No refund rows. A price drop or cancellation writes one when money is owed back."
-            rows={booking.refunds}
-            statusLabels={REFUND_STATUS}
-            showStripe
-          />
-          <Operations booking={booking} currency={currency} />
-        </>
-      )}
+      <LedgerTable
+        title={booking.type === "flight" ? "Extra charges" : "Payments collected"}
+        empty={
+          booking.type === "flight"
+            ? "No extra charges. A date change writes one after the airline finishes and returns a final fare difference."
+            : "No charge rows for this booking."
+        }
+        note={
+          booking.type === "flight"
+            ? "Awaiting collection is the airline's final fare difference. Stripe has not charged the guest. A drifted fee on the change row means this amount is higher than they accepted."
+            : booking.status === "confirmed" && booking.money.ledgerStarted === false
+              ? "This stay was confirmed before charges were written to the ledger."
+              : null
+        }
+        rows={booking.charges}
+        statusLabels={CHARGE_STATUS}
+      />
+      <LedgerTable
+        title="Refunds"
+        empty={
+          booking.type === "flight"
+            ? "No refund rows yet. A void or refund writes one when the airline accepts the cancellation. Card settlement stays pending."
+            : "No refund rows. A price drop or cancellation writes one when money is owed back."
+        }
+        rows={booking.refunds}
+        statusLabels={REFUND_STATUS}
+        showStripe
+      />
+      <Operations booking={booking} currency={currency} />
 
       {booking.passengers.length > 0 && <People booking={booking} />}
 
@@ -252,6 +263,20 @@ function FlightStay({ booking }: { booking: AdminBookingDetail }) {
       <Field label="Tickets" value={tickets.length ? tickets.join(", ") : null} />
       <Field label="Ticket deadline" value={summary.ticketTimeLimit ? formatDateTime(summary.ticketTimeLimit) : null} />
       <Field label="Fare validated" value={summary.fareValidatedAt ? formatDateTime(summary.fareValidatedAt) : null} />
+      <Field label="Airline request" value={summary.activePtrId} />
+      {summary.cancelledAt && (
+        <>
+          <Field label="Cancelled" value={formatDateTime(summary.cancelledAt)} />
+          <Field
+            label="Cancellation fee"
+            value={formatMoney(summary.cancellationFeeAmount, summary.cancellationRefundCurrency ?? booking.money.currency)}
+          />
+          <Field
+            label="Refund recorded"
+            value={formatMoney(summary.cancellationRefundAmount, summary.cancellationRefundCurrency)}
+          />
+        </>
+      )}
     </>
   );
 }
@@ -281,31 +306,35 @@ function MoneySection({
             value={formatMoney(money.providerSettlement, settlementCurrency)}
           />
         )}
-        {booking.type === "hotel" && (
+        {(booking.type === "hotel" || booking.type === "flight") && (
           <>
             <MoneyCard
               label="Collected"
-              hint="Charges marked collected"
+              hint={
+                booking.type === "flight"
+                  ? "Date-change amounts already charged"
+                  : "Charges marked collected"
+              }
               value={formatMoney(money.chargesCollected, currency)}
             />
             <MoneyCard
               label="Awaiting collection"
+              hint={
+                booking.type === "flight"
+                  ? "Date-change amounts accepted, not charged in Stripe yet"
+                  : undefined
+              }
               value={formatMoney(money.chargesPending, currency)}
             />
             <MoneyCard
               label="Refunds owed"
-              hint="Waiting on the payment provider"
+              hint="Waiting on the payment provider. Not sent to the card yet."
               value={formatMoney(money.refundsPending, currency)}
             />
             <MoneyCard label="Refunds paid" value={formatMoney(money.refundsCompleted, currency)} />
           </>
         )}
       </div>
-      {booking.type === "flight" && (
-        <p className="text-sm text-muted-foreground">
-          Flights do not write a charge or refund ledger yet. The guest total is the stored fare.
-        </p>
-      )}
       {booking.type === "flight" && (money.lines?.length ?? 0) > 0 && (
         <Card className="border border-border shadow-panel dark:shadow-none">
           <CardHeader>
@@ -378,6 +407,9 @@ function OperationCard({
         <p className="text-muted-foreground">
           {titleCase(operation.actorSource)} · {displayValue(operation.actorName)}
           {operation.provider ? ` · ${operation.provider}` : ""}
+          {operation.path ? ` · ${titleCase(operation.path)}` : ""}
+          {operation.ptrUniqueId ? ` · request ${operation.ptrUniqueId}` : ""}
+          {operation.certainty ? ` · ${operation.certainty}` : ""}
         </p>
         <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
           <Mini label="Paid" value={formatMoney(operation.paidAmount, moneyCurrency)} />
@@ -402,7 +434,7 @@ function OperationCard({
             .
           </p>
         )}
-        {operation.errorMessage && (
+        {operation.errorMessage && operation.status !== "succeeded" && (
           <p className="text-red-700 dark:text-red-300">
             {operation.errorCode ? `${operation.errorCode}: ` : ""}
             {operation.errorMessage}
@@ -410,6 +442,24 @@ function OperationCard({
         )}
         {operation.providerCancellationReference && (
           <p className="font-mono text-xs">Cancel ref {operation.providerCancellationReference}</p>
+        )}
+        {(operation.requestPayload != null || operation.providerResponse != null) && (
+          <Collapsible>
+            <CollapsibleTrigger asChild>
+              <Button variant="ghost" size="sm" className="px-0">
+                Request and airline response
+              </Button>
+            </CollapsibleTrigger>
+            <CollapsibleContent>
+              <pre className="text-xs overflow-auto rounded-md bg-muted p-3 max-h-64">
+                {JSON.stringify(
+                  { request: operation.requestPayload ?? null, response: operation.providerResponse ?? null },
+                  null,
+                  2,
+                )}
+              </pre>
+            </CollapsibleContent>
+          </Collapsible>
         )}
       </CardContent>
     </Card>

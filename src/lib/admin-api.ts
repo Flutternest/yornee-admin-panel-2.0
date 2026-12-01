@@ -203,6 +203,61 @@ export async function getBooking(type: string, id: string) {
   return apiRequest<AdminBookingDetail>(`/admin/bookings/${type}/${id}`);
 }
 
+export interface FlightReissueSegmentInput {
+  airportOriginCode: string;
+  airportDestinationCode: string;
+  cabinPreference: string;
+  departureDate: string;
+  airlineCode: string;
+  flightNumber: string;
+}
+
+export function previewFlightCancel(id: string) {
+  return apiRequest<Record<string, unknown>>(`/admin/bookings/flight/${id}/cancel/preview`, {
+    method: "POST",
+    body: {},
+  });
+}
+
+export function confirmFlightCancel(
+  id: string,
+  body: { quoteId: string; acceptFee?: boolean; expectedFeeAmount?: number }
+) {
+  return apiRequest<Record<string, unknown>>(`/admin/bookings/flight/${id}/cancel`, {
+    method: "POST",
+    body,
+  });
+}
+
+export function previewFlightChange(id: string, segments: FlightReissueSegmentInput[]) {
+  return apiRequest<Record<string, unknown>>(`/admin/bookings/flight/${id}/change/preview`, {
+    method: "POST",
+    body: { segments },
+  });
+}
+
+export function confirmFlightChange(
+  id: string,
+  body: {
+    quoteId: string;
+    segments: FlightReissueSegmentInput[];
+    acceptPriceChange?: boolean;
+    expectedFeeAmount?: number;
+  }
+) {
+  return apiRequest<Record<string, unknown>>(`/admin/bookings/flight/${id}/change`, {
+    method: "POST",
+    body,
+  });
+}
+
+export function refreshFlightServicing(id: string) {
+  return apiRequest<Record<string, unknown>>(`/admin/bookings/flight/${id}/servicing`, {
+    method: "POST",
+    body: {},
+  });
+}
+
 export function removeTripMember(tripId: string, userId: string) {
   return apiRequest<void>(`/admin/trips/${tripId}/members/${userId}`, { method: "DELETE" });
 }

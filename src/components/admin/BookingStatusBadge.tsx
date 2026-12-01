@@ -13,6 +13,14 @@ const statusStyles: Record<string, string> = {
   rooms_shown: "bg-amber-100 text-amber-800 dark:bg-amber-900/30 dark:text-amber-300",
   rate_selected: "bg-amber-100 text-amber-800 dark:bg-amber-900/30 dark:text-amber-300",
   confirming: "bg-blue-100 text-blue-800 dark:bg-blue-900/30 dark:text-blue-300",
+  held: "bg-amber-100 text-amber-800 dark:bg-amber-900/30 dark:text-amber-300",
+  ticketing: "bg-blue-100 text-blue-800 dark:bg-blue-900/30 dark:text-blue-300",
+  ticketing_failed: "bg-red-100 text-red-800 dark:bg-red-900/30 dark:text-red-300",
+  cancelling: "bg-orange-100 text-orange-800 dark:bg-orange-900/30 dark:text-orange-300",
+  changing: "bg-orange-100 text-orange-800 dark:bg-orange-900/30 dark:text-orange-300",
+  changing_dates: "bg-orange-100 text-orange-800 dark:bg-orange-900/30 dark:text-orange-300",
+  expired: "bg-gray-100 text-gray-700 dark:bg-gray-800 dark:text-gray-300",
+  refunded: "bg-gray-100 text-gray-700 dark:bg-gray-800 dark:text-gray-300",
 };
 
 export function BookingStatusBadge({ status }: { status: string }) {

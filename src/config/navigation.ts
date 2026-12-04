@@ -1,4 +1,4 @@
-import { KeyRound, LayoutDashboard, MapPin, Ticket, Users, Code2, type LucideIcon } from "lucide-react";
+import { KeyRound, LayoutDashboard, MapPin, Ticket, Users, type LucideIcon } from "lucide-react";
 
 export interface NavItem {
   to: string;
@@ -20,7 +20,6 @@ export const navigationGroups: NavGroup[] = [
       { to: "/admin/users", icon: Users, label: "Users" },
       { to: "/admin/trips", icon: MapPin, label: "Groups" },
       { to: "/admin/bookings", icon: Ticket, label: "Bookings" },
-      { to: "/admin/api-explorer", icon: Code2, label: "API Data" },
     ],
   },
   {

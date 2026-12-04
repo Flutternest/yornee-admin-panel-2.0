@@ -30,8 +30,23 @@ function asArray<T>(value: unknown): T[] {
   return Array.isArray(value) ? (value as T[]) : [];
 }
 
-export function getDashboardStats() {
-  return apiRequest<DashboardStats>("/admin/dashboard/stats");
+// /admin/dashboard/stats returns stale counts, so totals come from the list endpoints.
+export async function getDashboardStats(): Promise<DashboardStats> {
+  const [users, trips, admins] = await Promise.all([
+    listUsers({ page: 1, pageSize: 1 }),
+    listTrips({ page: 1, pageSize: 1 }),
+    listUsers({ page: 1, pageSize: 100, isAdmin: true }),
+  ]);
+
+  // The server may ignore the isAdmin filter; only trust meta.total when every row is an admin.
+  const adminRows = admins.data.filter((user) => user.isAdmin).length;
+  const totalAdmins = adminRows === admins.data.length ? admins.meta.total : adminRows;
+
+  return {
+    totalUsers: users.meta.total,
+    totalTrips: trips.meta.total,
+    totalAdmins,
+  };
 }
 
 export function listUsers(params: ListUsersParams = {}) {
